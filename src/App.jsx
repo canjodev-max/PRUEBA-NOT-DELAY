@@ -15,7 +15,7 @@ function App() {
 
   useEffect(() => {
     if (screen !== 'splash') return
-    const t = setTimeout(() => setScreen('library'), 2600)
+    const t = setTimeout(() => setScreen('library'), 3500)
     return () => clearTimeout(t)
   }, [screen])
 

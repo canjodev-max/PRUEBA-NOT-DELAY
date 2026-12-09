@@ -28,7 +28,7 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
   }
 }
 
-/* Splash shutter animation */
+/* Splash shutter animation - 5 láminas */
 .shutter-overlay {
   position: absolute;
   inset: 0;
@@ -37,82 +37,77 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
   overflow: hidden;
 }
 
+.blade-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(calc(var(--i) * 72deg));
+}
+
 .blade {
   position: absolute;
   width: 150vmax;
   height: 150vmax;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transform: translate(-50%, -185vmax) rotate(45deg);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.16);
   will-change: transform;
 }
 
-.blade-top {
+.blade--blue { background-color: #0038FF; }
+.blade--green { background-color: #00B140; }
+.blade--yellow { background-color: #FFCC00; }
+.blade--red { background-color: #E60012; }
+.blade--white {
+  background-color: #FFFFFF;
+  box-shadow: 0 0 28px rgba(0, 0, 0, 0.2);
+}
+
+.shutter-logo {
+  position: absolute;
   top: 50%;
   left: 50%;
-  background: #64AEC5; /* azul/turquesa */
-  transform: translate(-50%, -170%) rotate(45deg);
-  z-index: 1;
+  transform: translate(-50%, -50%) scale(0.92);
+  z-index: 10;
+  opacity: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: #0e0e10;
+  text-align: center;
+  will-change: opacity, transform;
 }
 
-.blade-right {
-  top: 50%;
-  left: 50%;
-  background: #EAB04B; /* amarillo */
-  transform: translate(70%, -50%) rotate(45deg);
-  z-index: 2;
+.shutter-overlay.is-active .blade {
+  animation: shutterFiveBlades 3.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
-.blade-bottom {
-  top: 50%;
-  left: 50%;
-  background: #DB4E40; /* rojo */
-  transform: translate(-50%, 70%) rotate(45deg);
-  z-index: 3;
+.shutter-overlay.is-active .shutter-logo {
+  animation: logoReveal 3.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
-.blade-left {
-  top: 50%;
-  left: 50%;
-  background: #7EAB74; /* verde */
-  transform: translate(-170%, -50%) rotate(45deg);
-  z-index: 4;
+/* 0% -> 42.8% cierre (1.5s) | 42.8% -> 57.2% pausa | 57.2% -> 100% apertura */
+@keyframes shutterFiveBlades {
+  0% { transform: translate(-50%, -185vmax) rotate(45deg); }
+  42.8%, 57.2% { transform: translate(-50%, -96vmax) rotate(45deg); }
+  100% { transform: translate(-50%, -185vmax) rotate(45deg); }
 }
 
-.shutter-overlay.is-active .blade-top {
-  animation: shutterTop 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-.shutter-overlay.is-active .blade-right {
-  animation: shutterRight 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-.shutter-overlay.is-active .blade-bottom {
-  animation: shutterBottom 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-.shutter-overlay.is-active .blade-left {
-  animation: shutterLeft 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+@keyframes logoReveal {
+  0%, 34% { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
+  43%, 57% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  65%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
 }
 
-/* 0% open, 42% closed, 58% hold, 100% open */
-@keyframes shutterTop {
-  0% { transform: translate(-50%, -170%) rotate(45deg); }
-  42%, 58% { transform: translate(-50%, -85%) rotate(45deg); }
-  100% { transform: translate(-50%, -170%) rotate(45deg); }
+/* Reduced motion: sin animación, solo logo estático */
+.shutter-overlay.is-reduced .blade {
+  animation: none;
+  transform: translate(-50%, -185vmax) rotate(45deg);
 }
-@keyframes shutterRight {
-  0% { transform: translate(70%, -50%) rotate(45deg); }
-  42%, 58% { transform: translate(-15%, -50%) rotate(45deg); }
-  100% { transform: translate(70%, -50%) rotate(45deg); }
+.shutter-overlay.is-reduced .shutter-logo {
+  animation: none;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
 }
-@keyframes shutterBottom {
-  0% { transform: translate(-50%, 70%) rotate(45deg); }
-  42%, 58% { transform: translate(-50%, -15%) rotate(45deg); }
-  100% { transform: translate(-50%, 70%) rotate(45deg); }
-}
-@keyframes shutterLeft {
-  0% { transform: translate(-170%, -50%) rotate(45deg); }
-  42%, 58% { transform: translate(-85%, -50%) rotate(45deg); }
-  100% { transform: translate(-170%, -50%) rotate(45deg); }
-}
-
-.shutter-overlay.is-reduced .blade-top { transform: translate(-50%, -170%) rotate(45deg); }
-.shutter-overlay.is-reduced .blade-right { transform: translate(70%, -50%) rotate(45deg); }
-.shutter-overlay.is-reduced .blade-bottom { transform: translate(-50%, 70%) rotate(45deg); }
-.shutter-overlay.is-reduced .blade-left { transform: translate(-170%, -50%) rotate(45deg); }

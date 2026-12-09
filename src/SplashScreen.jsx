@@ -1,5 +1,13 @@
 import { motion, useReducedMotion } from 'framer-motion'
 
+const BLADES = [
+  { i: 0, z: 1, className: 'blade blade--blue' },
+  { i: 1, z: 2, className: 'blade blade--green' },
+  { i: 2, z: 3, className: 'blade blade--yellow' },
+  { i: 3, z: 4, className: 'blade blade--red' },
+  { i: 4, z: 5, className: 'blade blade--white' },
+]
+
 export default function SplashScreen() {
   const reduce = useReducedMotion()
 
@@ -12,50 +20,21 @@ export default function SplashScreen() {
       aria-label="Cargando Not Delay"
       role="status"
     >
-      {/* Diafragma mecánico */}
+      {/* Diafragma mecánico de 5 láminas */}
       <div className={`shutter-overlay ${reduce ? 'is-reduced' : 'is-active'}`} aria-hidden="true">
-        <div className="blade blade-top" />
-        <div className="blade blade-right" />
-        <div className="blade blade-bottom" />
-        <div className="blade blade-left" />
-      </div>
+        {BLADES.map((b) => (
+          <div key={b.i} className="blade-slot" style={{ '--i': b.i, zIndex: b.z }}>
+            <div className={b.className} />
+          </div>
+        ))}
 
-      {/* Texto central */}
-      <div className="relative z-20 flex flex-col items-start justify-center select-none">
-        <motion.h1
-          initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.2 }}
-          className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white text-left leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
-        >
-          not
-        </motion.h1>
-        <div className="flex items-baseline">
-          <motion.h1
-            initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.35 }}
-            className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white text-left leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
-          >
-            delay
-          </motion.h1>
-          <motion.span
-            initial={reduce ? { opacity: 1 } : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: reduce ? 0 : 0.3, delay: reduce ? 0 : 0.5 }}
-            className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
-          >
-            .
-          </motion.span>
+        {/* Logo sobre la lámina blanca */}
+        <div className="shutter-logo">
+          <div className="font-black leading-[0.82] tracking-tight text-4xl sm:text-5xl md:text-6xl lg:text-7xl">
+            <div>not</div>
+            <div>delay<span className="text-[#E60012]">.</span></div>
+          </div>
         </div>
-        <motion.p
-          initial={reduce ? { opacity: 1 } : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.8 }}
-          className="mt-4 text-xs sm:text-sm tracking-[0.35em] uppercase text-white/80 font-semibold"
-        >
-          Not Delay
-        </motion.p>
       </div>
     </motion.div>
   )
