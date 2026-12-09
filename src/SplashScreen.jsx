@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
 const BLADES = [
@@ -10,6 +11,11 @@ const BLADES = [
 
 export default function SplashScreen() {
   const reduce = useReducedMotion()
+  const [hidden, setHidden] = useState(false)
+
+  const handleAnimationEnd = useCallback((e) => {
+    if (e.animationName === 'shutterFiveBlades') setHidden(true)
+  }, [])
 
   return (
     <motion.div
@@ -21,7 +27,11 @@ export default function SplashScreen() {
       role="status"
     >
       {/* Diafragma mecánico de 5 láminas */}
-      <div className={`shutter-overlay ${reduce ? 'is-reduced' : 'is-active'}`} aria-hidden="true">
+      <div
+        className={`shutter-overlay ${reduce ? 'is-reduced' : 'is-active'} ${hidden ? 'is-hidden' : ''}`}
+        aria-hidden="true"
+        onAnimationEnd={handleAnimationEnd}
+      >
         {BLADES.map((b) => (
           <div key={b.i} className="blade-slot" style={{ '--i': b.i, zIndex: b.z }}>
             <div className={b.className} />

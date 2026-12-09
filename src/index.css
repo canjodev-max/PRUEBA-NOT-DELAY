@@ -35,6 +35,12 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
   z-index: 10;
   pointer-events: none;
   overflow: hidden;
+  transition: opacity 0.2s ease;
+}
+
+.shutter-overlay.is-hidden {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .blade-slot {
@@ -50,7 +56,7 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
   position: absolute;
   width: 150vmax;
   height: 150vmax;
-  transform: translate(-50%, -185vmax) rotate(45deg);
+  transform: translate(-50%, -230vmax) rotate(45deg);
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.16);
   will-change: transform;
 }
@@ -90,9 +96,9 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
 
 /* 0% -> 42.8% cierre (1.5s) | 42.8% -> 57.2% pausa | 57.2% -> 100% apertura */
 @keyframes shutterFiveBlades {
-  0% { transform: translate(-50%, -185vmax) rotate(45deg); }
+  0% { transform: translate(-50%, -230vmax) rotate(45deg); }
   42.8%, 57.2% { transform: translate(-50%, -96vmax) rotate(45deg); }
-  100% { transform: translate(-50%, -185vmax) rotate(45deg); }
+  100% { transform: translate(-50%, -230vmax) rotate(45deg); }
 }
 
 @keyframes logoReveal {
@@ -104,7 +110,7 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
 /* Reduced motion: sin animación, solo logo estático */
 .shutter-overlay.is-reduced .blade {
   animation: none;
-  transform: translate(-50%, -185vmax) rotate(45deg);
+  transform: translate(-50%, -230vmax) rotate(45deg);
 }
 .shutter-overlay.is-reduced .shutter-logo {
   animation: none;
