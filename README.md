@@ -19,7 +19,7 @@ Not Delay es una PWA que proporciona herramientas digitales para jugar juegos de
 ## 🚀 Características
 
 - ✅ PWA instalable en dispositivos móviles y escritorio
-- ✅ Funciona offline después de la primera carga
+- ✅ Funciona offline después de la primera carga (con límites de recursos externos como fuentes)
 - ✅ Diseño responsive (móvil, tablet, desktop)
 - ✅ Animaciones fluidas con Framer Motion
 - ✅ Paleta cromática personalizada (turquesa, violeta, rojo, naranja, verde, amarillo)
@@ -38,15 +38,15 @@ Not Delay es una PWA que proporciona herramientas digitales para jugar juegos de
 ## 🛠️ Instalación
 
 ### Requisitos previos
-- Node.js 16+ 
-- npm o yarn
+- Node.js 18+
+- npm
 
 ### Pasos
 
 1. Clona el repositorio:
 ```bash
 git clone <tu-repositorio>
-cd test
+cd <carpeta-del-repo>
 ```
 
 2. Instala las dependencias:
@@ -64,9 +64,9 @@ npm run dev
 ## 📝 Scripts disponibles
 
 ```bash
-npm run dev          # Inicia servidor de desarrollo
-npm run build        # Construye para producción
-npm run preview      # Previsualiza build de producción
+npm run dev      # Inicia servidor de desarrollo
+npm run build    # Construye para producción
+npm run preview  # Previsualiza build de producción
 ```
 
 ## 🎨 Paleta de colores
@@ -83,75 +83,91 @@ amarillo: #EAB04B
 ## 📱 Instalación como PWA
 
 ### En móviles (Android/iOS):
-1. Abre la app en el navegador
-2. Aparecerá un mensaje de instalación en la esquina superior derecha
-3. Toca "Instalar" o usa el menú del navegador → "Agregar a pantalla de inicio"
+1. Abre la app en el navegador.
+2. En Android/desktop compatible aparecerá el aviso de instalación.
+3. En iOS (Safari): Compartir → "Agregar a pantalla de inicio".
 
 ### En desktop (Chrome/Edge):
-1. Busca el ícono de instalación en la barra de direcciones
-2. Click en "Instalar Not Delay"
+1. Busca el ícono de instalación en la barra de direcciones.
+2. Haz clic en "Instalar Not Delay".
 
 ## 📂 Estructura del proyecto
 
-```
-test/
+```text
+.
 ├── public/
-│   ├── icons/              # Iconos PWA (ico-clar.png, ico-oscu.png)
-│   ├── manifest.webmanifest
+│   ├── icons/                 # Iconos PWA (fuentes + tamaños generados)
 │   └── offline.html
 ├── src/
 │   ├── components/
 │   │   ├── AnimatedBackground.jsx
-│   │   ├── ContadorPuntos.jsx    # Contador -2/-1/+1, max 10 puntos
-│   │   ├── Cronometro.jsx        # Timer 15s + global 2min
-│   │   ├── Cronometro40.jsx      # Timer 40s para TELEPATUTTI
-│   │   ├── Dado.jsx              # Dado digital 1-6
-│   │   ├── Manual.jsx            # Manual TELEPATUTTI
-│   │   └── ManualEyVos.jsx       # Manual ¡EY, VOS!
-│   ├── App.jsx                   # Componente principal
-│   ├── GameLibrary.jsx           # Biblioteca de juegos + prompt instalación
-│   ├── GameMenu.jsx              # Menú de funciones de cada juego
-│   ├── GameFunction.jsx          # Router de componentes
-│   ├── SplashScreen.jsx          # Animación "Not/Delay."
+│   │   ├── ContadorPuntos.jsx
+│   │   ├── Cronometro.jsx
+│   │   ├── Cronometro40.jsx
+│   │   ├── Dado.jsx
+│   │   ├── InstallPrompt.jsx
+│   │   ├── Manual.jsx
+│   │   └── ManualEyVos.jsx
+│   ├── App.jsx
+│   ├── GameLibrary.jsx
+│   ├── GameMenu.jsx
+│   ├── GameFunction.jsx
+│   ├── SplashScreen.jsx
 │   ├── main.jsx
 │   └── index.css
-├── tailwind.config.js            # Configuración Tailwind + colores
-├── vite.config.js                # Configuración Vite + PWA
+├── .github/workflows/static.yml
+├── tailwind.config.js
+├── vite.config.js
 ├── postcss.config.js
 ├── package.json
 └── README.md
 ```
 
-## 🎯 Componentes principales
+## 🎯 Comportamiento de componentes
 
-### Cronómetro
-- **15 segundos** por turno (se resetea manualmente tocando pantalla)
-- **2 minutos** globales (se reinicia automáticamente al terminar)
-- Beep de audio al llegar a 0
+### Cronómetro (¡EY, VOS!)
+- **15 segundos** por turno (se reinicia manualmente al tocar la pantalla).
+- **2 minutos** globales (al finalizar muestra modal de fin de ronda).
+- Botón "Finalizar Ronda" para reiniciar ambos tiempos.
+- Beep al llegar a 0 (si el dispositivo permite audio).
+
+### Cronómetro 40s (TELEPATUTTI)
+- Cuenta regresiva de 40 segundos.
+- Tocar inicia/reinicia.
+- Al llegar a 0 se detiene y emite un beep.
 
 ### Contador de Puntos
-- Permite números negativos (sin límite inferior)
-- Máximo 10 puntos (muestra corona al ganador)
-- Botones: -2, -1, +1
-- Nombres editables
-- Agregar/eliminar jugadores
+- Rango de puntaje: **-99 a 10**.
+- Máximo 10 puntos (muestra corona al ganador).
+- Botones: -2, -1, +1.
+- Nombres editables.
+- Agregar/eliminar jugadores.
 
 ### Dado Digital
-- Animación de rotación 3D
-- Números 1-6 con colores aleatorios
+- Animación de giro (respeta `prefers-reduced-motion`).
+- Números 1-6.
+- Color del resultado aleatorio dentro de la paleta.
 
 ## 🌐 Deploy
 
-### Netlify/Vercel
-1. Conecta tu repositorio
+### Netlify / Vercel
+1. Conecta tu repositorio.
 2. Build command: `npm run build`
 3. Publish directory: `dist`
 
-### GitHub Pages
+### GitHub Pages (proyecto en subruta)
+Si publicas como `https://usuario.github.io/<repo>/`, configura `BASE_PATH` al construir:
+
 ```bash
-npm run build
-# Sube la carpeta dist/
+BASE_PATH=/<repo>/ npm run build
 ```
+
+El workflow incluido (`.github/workflows/static.yml`) ya construye y publica `dist/`.
+
+## ✅ Notas PWA
+
+- El manifest lo genera `vite-plugin-pwa` desde `vite.config.js` (no hay manifest estático duplicado).
+- Para un offline más completo, evita depender de recursos externos o agrega caching adicional.
 
 ## 📄 Licencia
 
@@ -162,8 +178,3 @@ Proyecto privado - Not Delay
 Desarrollado para los juegos Not Delay By CANJO.dev
 - Tipografía: Bricolage Grotesque (Google Fonts)
 - Animaciones: Framer Motion
-- Iconos: Emoji nativos
-
----
-
-**Nota**: Los iconos `ico-clar.png` e `ico-oscu.png` deben estar en `public/icons/` para que la PWA funcione correctamente.

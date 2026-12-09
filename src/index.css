@@ -2,14 +2,117 @@
 @tailwind components;
 @tailwind utilities;
 
-:root{color-scheme:dark}
-html,body{margin:0;padding:0;height:100%;overflow-x:hidden}
-body{background:#000;font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif}
-#root{min-height:100%}
+:root { color-scheme: dark; }
+html, body { margin: 0; padding: 0; height: 100%; overflow-x: hidden; }
+body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif; }
+#root { min-height: 100%; }
 
 /* Manuales mantienen tipografía original */
-.manual-content{font-family:system-ui,-apple-system,sans-serif}
+.manual-content { font-family: system-ui, -apple-system, sans-serif; }
 
 /* Utilities */
-.text-glow{ text-shadow: 0 0 10px rgba(100,174,197,.35), 0 0 20px rgba(127,93,201,.25) }
-.glass-effect{ background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); backdrop-filter: blur(10px) }
+.text-glow { text-shadow: 0 0 10px rgba(100,174,197,.35), 0 0 20px rgba(127,93,201,.25); }
+.glass-effect { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(10px); }
+
+:focus-visible {
+  outline: 2px solid #64AEC5;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Splash shutter animation */
+.shutter-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.blade {
+  position: absolute;
+  width: 150vmax;
+  height: 150vmax;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  will-change: transform;
+}
+
+.blade-top {
+  top: 50%;
+  left: 50%;
+  background: #64AEC5; /* azul/turquesa */
+  transform: translate(-50%, -170%) rotate(45deg);
+  z-index: 1;
+}
+
+.blade-right {
+  top: 50%;
+  left: 50%;
+  background: #EAB04B; /* amarillo */
+  transform: translate(70%, -50%) rotate(45deg);
+  z-index: 2;
+}
+
+.blade-bottom {
+  top: 50%;
+  left: 50%;
+  background: #DB4E40; /* rojo */
+  transform: translate(-50%, 70%) rotate(45deg);
+  z-index: 3;
+}
+
+.blade-left {
+  top: 50%;
+  left: 50%;
+  background: #7EAB74; /* verde */
+  transform: translate(-170%, -50%) rotate(45deg);
+  z-index: 4;
+}
+
+.shutter-overlay.is-active .blade-top {
+  animation: shutterTop 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.shutter-overlay.is-active .blade-right {
+  animation: shutterRight 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.shutter-overlay.is-active .blade-bottom {
+  animation: shutterBottom 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.shutter-overlay.is-active .blade-left {
+  animation: shutterLeft 2.4s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+/* 0% open, 42% closed, 58% hold, 100% open */
+@keyframes shutterTop {
+  0% { transform: translate(-50%, -170%) rotate(45deg); }
+  42%, 58% { transform: translate(-50%, -85%) rotate(45deg); }
+  100% { transform: translate(-50%, -170%) rotate(45deg); }
+}
+@keyframes shutterRight {
+  0% { transform: translate(70%, -50%) rotate(45deg); }
+  42%, 58% { transform: translate(-15%, -50%) rotate(45deg); }
+  100% { transform: translate(70%, -50%) rotate(45deg); }
+}
+@keyframes shutterBottom {
+  0% { transform: translate(-50%, 70%) rotate(45deg); }
+  42%, 58% { transform: translate(-50%, -15%) rotate(45deg); }
+  100% { transform: translate(-50%, 70%) rotate(45deg); }
+}
+@keyframes shutterLeft {
+  0% { transform: translate(-170%, -50%) rotate(45deg); }
+  42%, 58% { transform: translate(-85%, -50%) rotate(45deg); }
+  100% { transform: translate(-170%, -50%) rotate(45deg); }
+}
+
+.shutter-overlay.is-reduced .blade-top { transform: translate(-50%, -170%) rotate(45deg); }
+.shutter-overlay.is-reduced .blade-right { transform: translate(70%, -50%) rotate(45deg); }
+.shutter-overlay.is-reduced .blade-bottom { transform: translate(-50%, 70%) rotate(45deg); }
+.shutter-overlay.is-reduced .blade-left { transform: translate(-170%, -50%) rotate(45deg); }

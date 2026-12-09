@@ -1,81 +1,61 @@
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 
-export default function SplashScreen(){
+export default function SplashScreen() {
+  const reduce = useReducedMotion()
+
   return (
-    <motion.div 
+    <motion.div
       className="absolute inset-0 grid place-items-center px-4 bg-black z-50 overflow-hidden"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.8, ease: 'easeInOut' }}
+      transition={{ duration: 0.4, ease: 'easeInOut' }}
+      aria-label="Cargando Not Delay"
+      role="status"
     >
-      <div className="relative flex flex-col items-start justify-center overflow-visible">
-        {/* Not - desliza desde la izquierda */}
+      {/* Diafragma mecánico */}
+      <div className={`shutter-overlay ${reduce ? 'is-reduced' : 'is-active'}`} aria-hidden="true">
+        <div className="blade blade-top" />
+        <div className="blade blade-right" />
+        <div className="blade blade-bottom" />
+        <div className="blade blade-left" />
+      </div>
+
+      {/* Texto central */}
+      <div className="relative z-20 flex flex-col items-start justify-center select-none">
         <motion.h1
-          initial={{ x: '-200vw', opacity: 0 }}
-          animate={{ x: 0, opacity: 1, scale: [1, 1.15, 1] }}
-          transition={{ 
-            x: { duration: 1, ease: [0.34, 1.56, 0.64, 1] },
-            opacity: { duration: 0.3 },
-            scale: { duration: 0.4, delay: 0.5, ease: 'easeOut' }
-          }}
-          className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-black text-white text-left leading-none"
+          initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.2 }}
+          className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white text-left leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
         >
           not
         </motion.h1>
-        
-        {/* Delay - desliza desde la derecha */}
-        <motion.div className="flex items-baseline">
+        <div className="flex items-baseline">
           <motion.h1
-            initial={{ x: '200vw', opacity: 0 }}
-            animate={{ x: 0, opacity: 1, scale: [1, 1.15, 1] }}
-            transition={{ 
-              x: { duration: 1, delay: 0.2, ease: [0.34, 1.56, 0.64, 1] },
-              opacity: { duration: 0.3, delay: 0.2 },
-              scale: { duration: 0.4, delay: 0.7, ease: 'easeOut' }
-            }}
-            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-black text-white text-left leading-none"
+            initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.35 }}
+            className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white text-left leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
           >
             delay
           </motion.h1>
-          
-          {/* Punto que se transforma */}
           <motion.span
-            initial={{ opacity: 0 }}
+            initial={reduce ? { opacity: 1 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-black text-white leading-none"
+            transition={{ duration: reduce ? 0 : 0.3, delay: reduce ? 0 : 0.5 }}
+            className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
           >
             .
           </motion.span>
-        </motion.div>
-
-        {/* Círculo de carga que aparece después */}
-        <motion.div
-          className="absolute inset-0 flex items-center justify-center pointer-events-none"
-          style={{ transform: 'scale(2.5)' }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.2 }}
+        </div>
+        <motion.p
+          initial={reduce ? { opacity: 1 } : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.8 }}
+          className="mt-4 text-xs sm:text-sm tracking-[0.35em] uppercase text-white/80 font-semibold"
         >
-          <svg className="w-full h-full max-w-[400px] max-h-[400px]" viewBox="0 0 100 100">
-            <motion.circle
-              cx="50"
-              cy="50"
-              r="45"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="2"
-              strokeLinecap="round"
-              initial={{ pathLength: 0, rotate: -90 }}
-              animate={{ pathLength: 1, rotate: 270 }}
-              transition={{ 
-                pathLength: { duration: 1.5, ease: 'easeInOut', delay: 1.2 },
-                rotate: { duration: 1.5, ease: 'easeInOut', delay: 1.2 }
-              }}
-              style={{ transformOrigin: 'center' }}
-            />
-          </svg>
-        </motion.div>
+          Not Delay
+        </motion.p>
       </div>
     </motion.div>
   )

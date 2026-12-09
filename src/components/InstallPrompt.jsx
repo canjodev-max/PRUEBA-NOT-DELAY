@@ -1,114 +1,99 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+
+const DISMISS_KEY = 'not-delay-install-dismissed'
+const IOS_INSTRUCTIONS = 'En Safari, tocá el botón Compartir y después “Agregar a pantalla de inicio”.'
 
 export default function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [visible, setVisible] = useState(false);
-  const [installing, setInstalling] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [showIOSPrompt, setShowIOSPrompt] = useState(false);
-  const IOS_DISMISS_KEY = 'nd_ios_install_prompt_dismissed';
+  const reduce = useReducedMotion()
+  const [deferredPrompt, setDeferredPrompt] = useState(null)
+  const [visible, setVisible] = useState(false)
+  const [isIOS, setIsIOS] = useState(false)
+  const [isStandalone, setIsStandalone] = useState(false)
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISS_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
 
   useEffect(() => {
-    const ua = window.navigator.userAgent;
-    const isiOSDevice = /iPhone|iPad|iPod/i.test(ua);
-    const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    
-    setIsIOS(isiOSDevice && isSafari);
-    setIsStandalone(standalone);
-    
-    // Show iOS prompt if it's iOS Safari and not already installed and not dismissed
-    try {
-      const dismissed = localStorage.getItem(IOS_DISMISS_KEY) === '1';
-      if (isiOSDevice && isSafari && !standalone && !dismissed) {
-        setShowIOSPrompt(true);
-      }
-    } catch {}
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream
+    const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches
+    setIsIOS(ios)
+    setIsStandalone(standalone)
 
-    const onBeforeInstallPrompt = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setVisible(true);
-    };
-
-    const onAppInstalled = () => {
-      setVisible(false);
-      setDeferredPrompt(null);
-    };
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-    window.addEventListener("appinstalled", onAppInstalled);
-
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", onAppInstalled);
-    };
-  }, []);
-
-  const handleInstall = async () => {
-    // On iOS, show instructions after clicking Install
-    if (isIOS && !isStandalone) {
-      setShowIOSPrompt(true);
-      setVisible(false);
-      return;
+    const handler = (e) => {
+      e.preventDefault()
+      setDeferredPrompt(e)
+      setVisible(true)
     }
-    if (!deferredPrompt) return;
-    setInstalling(true);
-    try {
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      setVisible(false);
-      setDeferredPrompt(null);
-    } catch (_) {
-      setVisible(false);
-      setDeferredPrompt(null);
-    } finally {
-      setInstalling(false);
-    }
-  };
+    window.addEventListener('beforeinstallprompt', handler)
+    return () => window.removeEventListener('beforeinstallprompt', handler)
+  }, [])
 
-  // iOS Safari: show instructions if not installed
-  if (isIOS && !isStandalone && showIOSPrompt) {
-    return (
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 max-w-[90vw]">
-        <div className="flex items-center gap-3 rounded-xl bg-black/80 backdrop-blur px-4 py-3 shadow-lg border border-white/10 text-white">
-          <div className="text-sm">
-            Para instalar en iPhone:
-            <span className="ml-1">abre en Safari, pulsa Compartir</span>
-            <span className="ml-1">→ Añadir a pantalla de inicio.</span>
-          </div>
-          <button
-            onClick={() => { try { localStorage.setItem(IOS_DISMISS_KEY, '1'); } catch {}; setShowIOSPrompt(false); }}
-            className="text-sm px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/30 shrink-0"
-          >
-            Cerrar
-          </button>
-        </div>
-      </div>
-    );
+  const dismiss = () => {
+    setVisible(false)
+    setDismissed(true)
+    try {
+      localStorage.setItem(DISMISS_KEY, '1')
+    } catch {
+      // no-op
+    }
   }
 
-  if (!visible) return null;
+  const install = async () => {
+    if (!deferredPrompt) return
+    setVisible(false)
+    deferredPrompt.prompt()
+    await deferredPrompt.userChoice
+    setDeferredPrompt(null)
+  }
+
+  const show = !dismissed && !isStandalone && (visible || isIOS)
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
-      <div className="flex items-center gap-3 rounded-xl bg-black/80 backdrop-blur px-4 py-3 shadow-lg border border-white/10 text-white">
-        <span className="text-sm">¿Deseas instalar la aplicación?</span>
-        <button
-          onClick={handleInstall}
-          disabled={installing}
-          className="text-sm px-3 py-1 rounded-lg bg-naranja hover:bg-naranja/90 active:scale-95 transition"
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:bottom-4 z-50 glass-effect rounded-2xl p-4 sm:p-5 border border-turquesa/30 max-w-sm shadow-xl"
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
+          animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+          exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
+          transition={{ duration: 0.25 }}
+          role="region"
+          aria-label="Instalar Not Delay"
         >
-          {installing ? "Instalando…" : "Instalar"}
-        </button>
-        <button
-          onClick={() => setVisible(false)}
-          className="text-sm px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20"
-        >
-          Cerrar
-        </button>
-      </div>
-    </div>
-  );
+          <div className="flex items-start gap-3">
+            <div className="text-3xl" aria-hidden="true">📲</div>
+            <div className="min-w-0">
+              <p className="text-white font-bold text-sm sm:text-base">Instalá Not Delay</p>
+              <p className="text-gray-300 text-xs sm:text-sm mt-1">
+                {isIOS ? IOS_INSTRUCTIONS : 'Accedé rápido a los juegos desde tu pantalla de inicio.'}
+              </p>
+              <div className="flex items-center gap-2 mt-3">
+                {!isIOS && deferredPrompt && (
+                  <button
+                    type="button"
+                    onClick={install}
+                    className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-turquesa to-verde text-black font-bold text-xs sm:text-sm"
+                  >
+                    Instalar
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={dismiss}
+                  className="px-3 py-1.5 rounded-lg glass-effect text-white text-xs sm:text-sm"
+                >
+                  Ahora no
+                </button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
 }
