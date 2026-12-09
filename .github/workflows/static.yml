@@ -46,6 +46,10 @@ jobs:
         with:
           # Upload build output only to avoid duplicate artifacts
           path: './dist'
+      # GitHub's artifact metadata can take a few seconds to become queryable.
+      # deploy-pages queries immediately after upload and sometimes finds 0 artifacts.
+      - name: Wait for artifact availability
+        run: sleep 15
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
