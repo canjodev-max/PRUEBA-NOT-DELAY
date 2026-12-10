@@ -119,9 +119,11 @@ verde:   #00B140
 ## 🎯 Comportamiento de componentes
 
 ### Cronómetro (¡EY, VOS!)
-- **15 segundos** por turno (se reinicia manualmente al tocar la pantalla).
-- **2 minutos** globales (al finalizar muestra modal de fin de ronda).
-- Botón "Finalizar Ronda" para reiniciar ambos tiempos.
+- **15 segundos** por turno y **2 minutos** globales, con pausa y reanudación.
+- Jugadores con nombre editable, hasta **3 estrellas** y hasta **6 jugadores**.
+- **Ronda Aleatoria**: elige un jugador al azar y arranca el turno.
+- **Finalizar Ronda** reinicia ambos tiempos; **Reiniciar partida** también limpia las estrellas.
+- Modal de fin de ronda al agotarse el tiempo global.
 - Beep al llegar a 0 (si el dispositivo permite audio).
 
 ### Dado Digital
