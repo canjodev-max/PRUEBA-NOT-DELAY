@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
-const RESULT_COLORS = ['text-violeta', 'text-turquesa', 'text-rojo', 'text-naranja', 'text-verde', 'text-amarillo']
+const RESULT_COLORS = ['#E60012', '#0038FF', '#A06A00', '#007A2F']
 
 export default function Dado() {
   const reduce = useReducedMotion()
@@ -43,7 +43,7 @@ export default function Dado() {
 
   return (
     <motion.div
-      className="w-full h-[70vh] sm:h-[75vh] flex flex-col items-center justify-center cursor-pointer px-4"
+      className="w-full h-[70vh] sm:h-[75vh] flex flex-col items-center justify-center cursor-pointer px-4 text-[#0e0e10]"
       onClick={roll}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); roll() } }}
       role="button"
@@ -53,7 +53,7 @@ export default function Dado() {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
-      <motion.p className="text-gray-300 text-sm sm:text-base md:text-lg mb-4 sm:mb-6 text-center" animate={{ opacity: isRolling ? 0.6 : 1 }}>
+      <motion.p className="text-[#0e0e10]/60 text-sm sm:text-base md:text-lg mb-4 sm:mb-6 text-center" animate={{ opacity: isRolling ? 0.6 : 1 }}>
         👆 Toca para lanzar
       </motion.p>
       <motion.div
@@ -63,7 +63,7 @@ export default function Dado() {
           scale: isRolling ? [1, 1.1, 1.2, 1] : 1
         }}
         transition={{ duration: 1, ease: 'easeOut' }}
-        className="w-[70vw] h-[70vw] max-w-[280px] max-h-[280px] sm:w-64 sm:h-64 bg-gradient-to-br from-white to-gray-200 rounded-2xl shadow-lg flex items-center justify-center relative overflow-hidden"
+        className="w-[70vw] h-[70vw] max-w-[280px] max-h-[280px] sm:w-64 sm:h-64 bg-gradient-to-br from-white to-gray-100 rounded-2xl border border-black/10 shadow-xl flex items-center justify-center relative overflow-hidden"
         style={{ transformStyle: 'preserve-3d' }}
         aria-hidden="true"
       >
@@ -80,8 +80,8 @@ export default function Dado() {
         </div>
       </motion.div>
       <div className="mt-4 sm:mt-6 text-center">
-        <p className="text-gray-300 text-xs sm:text-sm md:text-base mb-1 sm:mb-2">Resultado</p>
-        <motion.div key={value} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={`text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black ${color} text-glow`}>
+        <p className="text-[#0e0e10]/60 text-xs sm:text-sm md:text-base mb-1 sm:mb-2">Resultado</p>
+        <motion.div key={value} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="font-outfit text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black drop-shadow-sm" style={{ color }}>
           {value}
         </motion.div>
       </div>

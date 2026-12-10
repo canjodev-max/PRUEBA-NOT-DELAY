@@ -7,12 +7,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        'turquesa': '#64AEC5',
-        'violeta': '#7F5DC9',
-        'rojo': '#DB4E40',
-        'naranja': '#E06D33',
-        'verde': '#7EAB74',
-        'amarillo': '#EAB04B'
+        'turquesa': '#0038FF',
+        'violeta': '#0038FF',
+        'rojo': '#E60012',
+        'naranja': '#E60012',
+        'verde': '#00B140',
+        'amarillo': '#FFCC00'
       },
       boxShadow: {
         custom: '0 0 20px rgba(100,174,197,0.25), 0 0 40px rgba(127,93,201,0.2)'

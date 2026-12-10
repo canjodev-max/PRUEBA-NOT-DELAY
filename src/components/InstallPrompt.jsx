@@ -57,7 +57,7 @@ export default function InstallPrompt() {
     <AnimatePresence>
       {show && (
         <motion.div
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:bottom-4 z-50 glass-effect rounded-2xl p-4 sm:p-5 border border-turquesa/30 max-w-sm shadow-xl"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:bottom-4 z-50 bg-white rounded-2xl p-4 sm:p-5 border border-black/10 max-w-sm shadow-2xl"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
@@ -68,8 +68,8 @@ export default function InstallPrompt() {
           <div className="flex items-start gap-3">
             <div className="text-3xl" aria-hidden="true">📲</div>
             <div className="min-w-0">
-              <p className="text-white font-bold text-sm sm:text-base">Instalá Not Delay</p>
-              <p className="text-gray-300 text-xs sm:text-sm mt-1">
+              <p className="font-outfit text-[#0e0e10] font-black text-sm sm:text-base">Instalá Not Delay</p>
+              <p className="text-[#0e0e10]/60 text-xs sm:text-sm mt-1">
                 {isIOS ? IOS_INSTRUCTIONS : 'Accedé rápido a los juegos desde tu pantalla de inicio.'}
               </p>
               <div className="flex items-center gap-2 mt-3">
@@ -77,7 +77,7 @@ export default function InstallPrompt() {
                   <button
                     type="button"
                     onClick={install}
-                    className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-turquesa to-verde text-black font-bold text-xs sm:text-sm"
+                    className="px-3 py-1.5 rounded-lg bg-[#0038FF] text-white font-bold text-xs sm:text-sm"
                   >
                     Instalar
                   </button>
@@ -85,7 +85,7 @@ export default function InstallPrompt() {
                 <button
                   type="button"
                   onClick={dismiss}
-                  className="px-3 py-1.5 rounded-lg glass-effect text-white text-xs sm:text-sm"
+                  className="px-3 py-1.5 rounded-lg bg-black/5 text-[#0e0e10] font-bold text-xs sm:text-sm"
                 >
                   Ahora no
                 </button>

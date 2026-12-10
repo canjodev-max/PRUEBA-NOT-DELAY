@@ -18,9 +18,9 @@ Not Delay es una PWA que proporciona herramientas digitales para jugar juegos de
 - ✅ Diseño responsive (móvil, tablet, desktop)
 - ✅ Animaciones fluidas con Framer Motion
 - ✅ Fondo de láminas geométricas en la paleta del juego
-- ✅ Tipografía Outfit para la biblioteca y Bricolage Grotesque en el resto de la app
+- ✅ Tipografía Outfit para títulos y Bricolage Grotesque para el cuerpo
+- ✅ Interfaz clara con fondo blanco, láminas de color y tarjetas blancas
 - ✅ Splash screen animado
-- ✅ Tema oscuro
 
 ## 📦 Tecnologías
 
@@ -157,5 +157,5 @@ Proyecto privado - Not Delay
 ## 👥 Créditos
 
 Desarrollado para los juegos Not Delay By CANJO.dev
-- Tipografía: Bricolage Grotesque (Google Fonts)
+- Tipografía: Outfit y Bricolage Grotesque (Google Fonts)
 - Animaciones: Framer Motion

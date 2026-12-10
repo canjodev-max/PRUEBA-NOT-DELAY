@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: dark; }
+:root { color-scheme: light; }
 html, body { margin: 0; padding: 0; height: 100%; overflow-x: hidden; }
-body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif; }
+body { background: #fff; font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif; }
 #root { min-height: 100%; }
 
 /* Manuales mantienen tipografía original */
@@ -15,7 +15,7 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
 .glass-effect { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(10px); }
 
 :focus-visible {
-  outline: 2px solid #64AEC5;
+  outline: 2px solid #0038FF;
   outline-offset: 2px;
 }
 
@@ -126,12 +126,9 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
   font-family: 'Outfit', system-ui, -apple-system, sans-serif;
 }
 
-.library-backdrop {
-  position: absolute;
-  inset: 0;
+.page-backdrop {
   z-index: 0;
   pointer-events: none;
-  overflow: hidden;
 }
 
 /* Resplandores suaves en las esquinas */
@@ -197,39 +194,6 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
 
 .delay-title { animation-delay: 0.34s; }
 .delay-card  { animation-delay: 0.46s; }
-
-/* Banner azul con acabado de pincel */
-.brush-banner {
-  position: relative;
-  isolation: isolate;
-  background-color: #0038FF;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.10) 0 2px, transparent 2px 7px),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 5px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20), transparent 38%, rgba(0, 0, 0, 0.20));
-  clip-path: polygon(1.5% 12%, 98.5% 0%, 100% 72%, 97% 100%, 2% 94%, 0% 58%);
-  filter: drop-shadow(0 4px 6px rgba(0, 56, 255, 0.35));
-}
-
-.brush-banner::before,
-.brush-banner::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: inherit;
-  opacity: 0.55;
-}
-
-.brush-banner::before {
-  clip-path: polygon(0 28%, 100% 8%, 99% 46%, 1% 66%);
-  transform: translateX(-2.5%);
-}
-
-.brush-banner::after {
-  clip-path: polygon(0 54%, 99% 38%, 100% 92%, 0 82%);
-  transform: translateX(2.5%);
-}
 
 /* Movimiento reducido: estado final visible, sin esperas */
 @media (prefers-reduced-motion: reduce) {
