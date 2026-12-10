@@ -3,9 +3,15 @@ import { AnimatePresence, motion } from 'framer-motion'
 
 const DEFAULT_TURN = 15
 const DEFAULT_ROUND = 120
+const MIN_PLAYERS = 2
 const MAX_PLAYERS = 6
 const EXTRA_NAMES = ['Camila', 'Diego', 'Martina', 'Nicolás', 'Elena', 'Thiago']
 const ACCENTS = ['#E60012', '#0038FF', '#FFCC00', '#00B140']
+const DIFFICULTIES = [
+  { id: 'facil', label: 'Fácil', accent: '#00B140' },
+  { id: 'normal', label: 'Normal', accent: '#0038FF' },
+  { id: 'experto', label: 'Experto', accent: '#E60012' }
+]
 const STAR_PATH = '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2'
 
 const createId = () => {
@@ -35,6 +41,172 @@ function Star({ filled }) {
     >
       <polygon points={STAR_PATH} />
     </svg>
+  )
+}
+
+function SetupMenu({
+  playerCount,
+  names,
+  difficulty,
+  canStart,
+  onChangeCount,
+  onChangeName,
+  onSelectDifficulty,
+  onStart,
+  onCancel
+}) {
+  return (
+    <motion.div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e0e10]/35 backdrop-blur-sm p-3 sm:p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="setup-title"
+    >
+      <motion.div
+        className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white border border-black/10 shadow-2xl"
+        initial={{ opacity: 0, scale: 0.94, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+      >
+        <div
+          aria-hidden="true"
+          className="h-2 w-full"
+          style={{ background: 'linear-gradient(90deg,#E60012 0% 25%,#0038FF 25% 50%,#FFCC00 50% 75%,#00B140 75% 100%)' }}
+        />
+
+        <div className="p-4 sm:p-7">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="setup-title" className="font-outfit text-2xl sm:text-3xl font-black tracking-[-0.02em] text-[#0e0e10]">
+                Configurar partida
+              </h2>
+              <p className="text-[#0e0e10]/55 text-sm mt-1">Elegí jugadores y dificultad antes de empezar.</p>
+            </div>
+            <button
+              type="button"
+              onClick={onCancel}
+              aria-label="Cancelar configuración"
+              className="w-9 h-9 rounded-full border border-black/10 bg-black/[0.03] text-[#0e0e10] text-lg leading-none flex items-center justify-center flex-shrink-0"
+            >
+              ✕
+            </button>
+          </div>
+
+          <section className="mt-5 sm:mt-6">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-outfit text-xs font-black uppercase tracking-[0.12em] text-[#0e0e10]/50">
+                Cantidad de jugadores
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onChangeCount(-1)}
+                  disabled={playerCount <= MIN_PLAYERS}
+                  aria-label="Quitar jugador"
+                  className="w-8 h-8 rounded-full border border-black/10 bg-black/[0.03] text-[#0e0e10] font-black leading-none disabled:opacity-30"
+                >
+                  −
+                </button>
+                <span className="w-6 text-center font-outfit text-xl font-black tabular-nums" aria-live="polite">
+                  {playerCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onChangeCount(1)}
+                  disabled={playerCount >= MAX_PLAYERS}
+                  aria-label="Agregar jugador"
+                  className="w-8 h-8 rounded-full bg-[#0038FF] text-white font-black leading-none disabled:bg-black/10 disabled:text-black/30"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {Array.from({ length: playerCount }, (_, index) => (
+                <label key={index} className="block">
+                  <span className="block text-[11px] font-bold text-[#0e0e10]/50 mb-1">Jugador {index + 1}</span>
+                  <input
+                    value={names[index] ?? ''}
+                    onChange={(event) => onChangeName(index, event.target.value)}
+                    maxLength={18}
+                    placeholder="Nombre"
+                    aria-label={`Nombre del jugador ${index + 1}`}
+                    className="w-full rounded-xl border border-black/10 bg-black/[0.02] px-3 py-2.5 text-sm font-bold text-[#0e0e10] placeholder:text-[#0e0e10]/30 outline-none focus:border-[#0038FF]/50 focus:bg-white"
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-[#0e0e10]/45">Entre {MIN_PLAYERS} y {MAX_PLAYERS} jugadores.</p>
+          </section>
+
+          <section className="mt-5">
+            <h3 className="font-outfit text-xs font-black uppercase tracking-[0.12em] text-[#0e0e10]/50">
+              Dificultad
+            </h3>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {DIFFICULTIES.map((option) => {
+                const active = option.id === difficulty
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => onSelectDifficulty(option.id)}
+                    aria-pressed={active}
+                    className="rounded-2xl border-2 bg-white px-2 py-3 text-center transition-colors"
+                    style={{
+                      borderColor: active ? option.accent : 'rgba(0,0,0,0.1)',
+                      boxShadow: active ? `0 0 0 3px ${option.accent}18` : 'none'
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto mb-2 block h-1.5 w-8 rounded-full"
+                      style={{ backgroundColor: option.accent }}
+                    />
+                    <span
+                      className="font-outfit text-sm font-black"
+                      style={{ color: active ? option.accent : '#0e0e10' }}
+                    >
+                      {option.label}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+
+          <div className="mt-6 space-y-2">
+            <p className="text-xs text-[#0e0e10]/45">Completá los nombres de todos los jugadores para comenzar.</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="flex-1 rounded-xl border border-black/10 bg-white py-3 text-sm font-bold text-[#0e0e10]"
+              >
+                Cancelar
+              </button>
+              <motion.button
+                type="button"
+                whileTap={canStart ? { scale: 0.97 } : undefined}
+                onClick={onStart}
+                disabled={!canStart}
+                className={`flex-[1.5] rounded-xl py-3 text-sm font-black text-white transition-colors ${
+                  canStart
+                    ? 'bg-[#0038FF] shadow-[0_10px_25px_-12px_rgba(0,56,255,0.9)]'
+                    : 'bg-black/15 cursor-not-allowed'
+                }`}
+              >
+                Comenzar partida
+              </motion.button>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }
 
@@ -124,6 +296,13 @@ export default function Cronometro({ onExit }) {
   const [audioError, setAudioError] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [draftName, setDraftName] = useState('')
+  const [setupOpen, setSetupOpen] = useState(true)
+  const [playerCount, setPlayerCount] = useState(4)
+  const [setupNames, setSetupNames] = useState(() => Array(MAX_PLAYERS).fill(''))
+  const [difficulty, setDifficulty] = useState('normal')
+
+  const currentDifficulty = DIFFICULTIES.find((option) => option.id === difficulty) ?? DIFFICULTIES[1]
+  const canStart = Array.from({ length: playerCount }).every((_, index) => setupNames[index]?.trim())
 
   const audioContextRef = useRef(null)
   const playersRef = useRef(players)
@@ -251,11 +430,42 @@ export default function Cronometro({ onExit }) {
     startTimer()
   }
 
+  const changePlayerCount = (delta) => {
+    setPlayerCount((prev) => Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, prev + delta)))
+  }
+
+  const changeSetupName = (index, value) => {
+    setSetupNames((prev) => prev.map((name, i) => (i === index ? value : name)))
+  }
+
+  const startMatch = () => {
+    if (!canStart) return
+    const nextPlayers = setupNames.slice(0, playerCount).map((name) => ({
+      id: createId(),
+      name: name.trim(),
+      stars: 0
+    }))
+
+    setPlayers(nextPlayers)
+    setActiveIndex(0)
+    activeRef.current = 0
+    setTurn(DEFAULT_TURN)
+    turnRef.current = DEFAULT_TURN
+    setRound(DEFAULT_ROUND)
+    roundRef.current = DEFAULT_ROUND
+    setRunning(false)
+    runningRef.current = false
+    setShowFinishedModal(false)
+    setEditingId(null)
+    setSetupOpen(false)
+  }
+
   const addPlayer = () => {
     setPlayers((prev) => {
       if (prev.length >= MAX_PLAYERS) return prev
-      const extraIndex = (prev.length - 4 + EXTRA_NAMES.length) % EXTRA_NAMES.length
-      return [...prev, { id: createId(), name: EXTRA_NAMES[extraIndex], stars: 0 }]
+      const usedNames = new Set(prev.map((player) => player.name))
+      const nextName = EXTRA_NAMES.find((name) => !usedNames.has(name)) ?? `Jugador ${prev.length + 1}`
+      return [...prev, { id: createId(), name: nextName, stars: 0 }]
     })
   }
 
@@ -313,21 +523,48 @@ export default function Cronometro({ onExit }) {
   const warning = turn <= 5 && turn > 0
 
   return (
-    <div className="relative w-full max-w-2xl mx-auto select-none text-[#0e0e10]">
-      {/* Reloj de ronda + reinicio de partida */}
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <div className="rounded-full bg-white border border-black/10 shadow-sm px-5 py-2 font-outfit font-black text-[#0038FF] tabular-nums">
-          {fmt(round)}
+    <>
+      {setupOpen && (
+        <SetupMenu
+          playerCount={playerCount}
+          names={setupNames}
+          difficulty={difficulty}
+          canStart={canStart}
+          onChangeCount={changePlayerCount}
+          onChangeName={changeSetupName}
+          onSelectDifficulty={setDifficulty}
+          onStart={startMatch}
+          onCancel={onExit}
+        />
+      )}
+
+      <div className="relative w-full max-w-2xl mx-auto select-none text-[#0e0e10]">
+        {/* Reloj de ronda, dificultad y reinicio de partida */}
+        <div className="flex items-center justify-between gap-2 sm:gap-3 mb-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <div className="rounded-full bg-white border border-black/10 shadow-sm px-5 py-2 font-outfit font-black text-[#0038FF] tabular-nums">
+              {fmt(round)}
+            </div>
+            <span
+              className="rounded-full border px-3 py-2 text-xs font-black"
+              style={{
+                color: currentDifficulty.accent,
+                borderColor: `${currentDifficulty.accent}40`,
+                backgroundColor: `${currentDifficulty.accent}14`
+              }}
+            >
+              {currentDifficulty.label}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={resetMatch}
+            className="rounded-full bg-white border border-black/10 shadow-sm px-4 py-2 text-xs sm:text-sm font-bold text-[#0e0e10]"
+            aria-label="Reiniciar partida y estrellas"
+          >
+            Reiniciar partida
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={resetMatch}
-          className="rounded-full bg-white border border-black/10 shadow-sm px-4 py-2 text-xs sm:text-sm font-bold text-[#0e0e10]"
-          aria-label="Reiniciar partida y estrellas"
-        >
-          Reiniciar partida
-        </button>
-      </div>
 
       {/* Jugadores de arriba */}
       <div className="flex items-stretch justify-center gap-2 sm:gap-3 min-h-[84px] mb-4">
@@ -523,7 +760,8 @@ export default function Cronometro({ onExit }) {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
-    </div>
+        </AnimatePresence>
+      </div>
+    </>
   )
 }

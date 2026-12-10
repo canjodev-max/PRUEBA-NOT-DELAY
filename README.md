@@ -119,6 +119,7 @@ verde:   #00B140
 ## 🎯 Comportamiento de componentes
 
 ### Cronómetro (¡EY, VOS!)
+- Menú flotante previo para elegir **cantidad de jugadores (2-6)**, sus nombres y la **dificultad** (Fácil, Normal, Experto).
 - **15 segundos** por turno y **2 minutos** globales, con pausa y reanudación.
 - Jugadores con nombre editable, hasta **3 estrellas** y hasta **6 jugadores**.
 - **Ronda Aleatoria**: elige un jugador al azar y arranca el turno.
