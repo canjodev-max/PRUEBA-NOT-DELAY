@@ -117,3 +117,134 @@ body { background: #000; font-family: 'Bricolage Grotesque', system-ui, -apple-s
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
 }
+
+/* ============================================================
+   Biblioteca de Juegos — fondo de láminas abiertas y tarjeta
+   ============================================================ */
+
+.font-outfit {
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+}
+
+.library-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Resplandores suaves en las esquinas */
+.ambient-glow {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  filter: blur(135px);
+  opacity: 0;
+  animation: libraryGlow 1s var(--ease-reveal, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+
+.glow-1 { top: -18vmax; left: -16vmax; background: #0038FF; animation-delay: 0.05s; }
+.glow-2 { top: -18vmax; right: -16vmax; background: #E60012; animation-delay: 0.12s; }
+.glow-3 { bottom: -18vmax; left: -14vmax; background: #FFCC00; animation-delay: 0.18s; }
+.glow-4 { bottom: -18vmax; right: -14vmax; background: #00B140; animation-delay: 0.24s; }
+
+@keyframes libraryGlow {
+  to { opacity: 0.24; }
+}
+
+/* Láminas geométricas de los 4 colores abiertas en los bordes */
+.deco-blade {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 110vmax;
+  height: 110vmax;
+  border-radius: 44px;
+  transform: translate(-50%, -50%) rotate(calc(var(--angle) + 45deg)) translateY(-108vmax);
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  animation: libraryBladeSettle 0.85s var(--ease-reveal, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes libraryBladeSettle {
+  to {
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) + 45deg)) translateY(-92vmax);
+    opacity: 0.92;
+  }
+}
+
+.deco-blade.blade--blue   { z-index: 1; animation-delay: 0.05s; }
+.deco-blade.blade--green  { z-index: 2; animation-delay: 0.11s; }
+.deco-blade.blade--yellow { z-index: 3; animation-delay: 0.17s; }
+.deco-blade.blade--red    { z-index: 4; animation-delay: 0.23s; }
+
+/* Aparición escalonada de los objetos de la biblioteca */
+.pop-in {
+  opacity: 0;
+  transform: translateY(24px) scale(0.96);
+  animation: libraryPopIn 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes libraryPopIn {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.delay-title { animation-delay: 0.34s; }
+.delay-card  { animation-delay: 0.46s; }
+
+/* Banner azul con acabado de pincel */
+.brush-banner {
+  position: relative;
+  isolation: isolate;
+  background-color: #0038FF;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.10) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 5px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.20), transparent 38%, rgba(0, 0, 0, 0.20));
+  clip-path: polygon(1.5% 12%, 98.5% 0%, 100% 72%, 97% 100%, 2% 94%, 0% 58%);
+  filter: drop-shadow(0 4px 6px rgba(0, 56, 255, 0.35));
+}
+
+.brush-banner::before,
+.brush-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: inherit;
+  opacity: 0.55;
+}
+
+.brush-banner::before {
+  clip-path: polygon(0 28%, 100% 8%, 99% 46%, 1% 66%);
+  transform: translateX(-2.5%);
+}
+
+.brush-banner::after {
+  clip-path: polygon(0 54%, 99% 38%, 100% 92%, 0 82%);
+  transform: translateX(2.5%);
+}
+
+/* Movimiento reducido: estado final visible, sin esperas */
+@media (prefers-reduced-motion: reduce) {
+  .pop-in {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+  .ambient-glow {
+    opacity: 0.24;
+    animation: none;
+  }
+  .deco-blade {
+    opacity: 0.92;
+    animation: none;
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) + 45deg)) translateY(-92vmax);
+  }
+}

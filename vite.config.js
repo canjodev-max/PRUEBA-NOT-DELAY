@@ -12,7 +12,7 @@ export default defineConfig({
       manifest: {
         name: 'Not Delay - Juegos',
         short_name: 'Not Delay',
-        description: 'PWA de juegos Not Delay: herramientas para TELEPATUTTI y ¡EY, VOS!.',
+        description: 'PWA de juegos Not Delay: herramientas para ¡EY, VOS!.',
         theme_color: '#000000',
         background_color: '#000000',
         display: 'standalone',

@@ -1,15 +1,10 @@
 # Not Delay - PWA de Juegos
 
-Aplicación web progresiva (PWA) para los juegos de cartas **TELEPATUTTI** y **¡EY, VOS!**
+Aplicación web progresiva (PWA) para jugar **¡EY, VOS!**
 
 ## 🎮 Descripción
 
 Not Delay es una PWA que proporciona herramientas digitales para jugar juegos de mesa físicos:
-
-- **TELEPATUTTI**: Juego de cartas con modos único y matching
-  - Contador de puntos (gana a los 10 puntos)
-  - Cronómetro de 40 segundos
-  - Manual completo con reglas
 
 - **¡EY, VOS!**: Juego de categorías con letras
   - Dado digital (selección de categoría)
@@ -22,8 +17,8 @@ Not Delay es una PWA que proporciona herramientas digitales para jugar juegos de
 - ✅ Funciona offline después de la primera carga (con límites de recursos externos como fuentes)
 - ✅ Diseño responsive (móvil, tablet, desktop)
 - ✅ Animaciones fluidas con Framer Motion
-- ✅ Paleta cromática personalizada (turquesa, violeta, rojo, naranja, verde, amarillo)
-- ✅ Tipografía Bricolage Grotesque
+- ✅ Fondo de láminas geométricas en la paleta del juego
+- ✅ Tipografía Outfit para la biblioteca y Bricolage Grotesque en el resto de la app
 - ✅ Splash screen animado
 - ✅ Tema oscuro
 
@@ -72,12 +67,10 @@ npm run preview  # Previsualiza build de producción
 ## 🎨 Paleta de colores
 
 ```css
-turquesa: #64AEC5
-violeta:  #7F5DC9
-rojo:     #DB4E40
-naranja:  #E06D33
-verde:    #7EAB74
-amarillo: #EAB04B
+rojo:    #E60012
+azul:    #0038FF
+amarillo:#FFCC00
+verde:   #00B140
 ```
 
 ## 📱 Instalación como PWA
@@ -130,18 +123,6 @@ amarillo: #EAB04B
 - **2 minutos** globales (al finalizar muestra modal de fin de ronda).
 - Botón "Finalizar Ronda" para reiniciar ambos tiempos.
 - Beep al llegar a 0 (si el dispositivo permite audio).
-
-### Cronómetro 40s (TELEPATUTTI)
-- Cuenta regresiva de 40 segundos.
-- Tocar inicia/reinicia.
-- Al llegar a 0 se detiene y emite un beep.
-
-### Contador de Puntos
-- Rango de puntaje: **-99 a 10**.
-- Máximo 10 puntos (muestra corona al ganador).
-- Botones: -2, -1, +1.
-- Nombres editables.
-- Agregar/eliminar jugadores.
 
 ### Dado Digital
 - Animación de giro (respeta `prefers-reduced-motion`).
