@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 
 const MIN_PLAYERS = 2
@@ -654,9 +655,37 @@ export default function Cronometro({ onExit }) {
   const warning = turn <= 5 && turn > 0
   const fiestaConfig = getFiestaConfig(players.length || playerCount)
   const fiestaBg = FIESTA_COLORS[fiestaColorIndex % FIESTA_COLORS.length]
+  const headerControls = typeof document !== 'undefined' ? document.getElementById('game-header-controls') : null
+
+  const pauseButton = (
+    <button
+      type="button"
+      onClick={toggleTimer}
+      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border flex items-center justify-center transition-colors shadow-sm ${
+        running
+          ? 'bg-white border-black/10 text-[#0038FF]'
+          : 'bg-[#0038FF] border-[#0038FF] text-white'
+      }`}
+      aria-label={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
+      aria-pressed={!running}
+      title={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
+    >
+      {running ? (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1" />
+          <rect x="14" y="4" width="4" height="16" rx="1" />
+        </svg>
+      ) : (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4" />
+        </svg>
+      )}
+    </button>
+  )
 
   return (
     <>
+      {headerControls ? createPortal(pauseButton, headerControls) : null}
       {setupOpen && (
         <SetupMenu
           playerCount={playerCount}
@@ -722,33 +751,8 @@ export default function Cronometro({ onExit }) {
         {/* Reloj de ronda, dificultad y reinicio de partida */}
         <div className="flex items-center justify-between gap-2 sm:gap-3 mb-4 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2">
-              <div className="rounded-full bg-white border border-black/10 shadow-sm px-5 py-2 font-outfit font-black text-[#0038FF] tabular-nums">
-                {fmt(round)}
-              </div>
-              <button
-                type="button"
-                onClick={toggleTimer}
-                className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors shadow-sm ${
-                  running
-                    ? 'bg-white border-black/10 text-[#0038FF]'
-                    : 'bg-[#0038FF] border-[#0038FF] text-white'
-                }`}
-                aria-label={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
-                aria-pressed={!running}
-                title={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
-              >
-                {running ? (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <rect x="6" y="4" width="4" height="16" rx="1" />
-                    <rect x="14" y="4" width="4" height="16" rx="1" />
-                  </svg>
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <polygon points="6 4 20 12 6 20 6 4" />
-                  </svg>
-                )}
-              </button>
+            <div className="rounded-full bg-white border border-black/10 shadow-sm px-5 py-2 font-outfit font-black text-[#0038FF] tabular-nums">
+              {fmt(round)}
             </div>
             <span
               className="rounded-full border px-3 py-2 text-xs font-black"
