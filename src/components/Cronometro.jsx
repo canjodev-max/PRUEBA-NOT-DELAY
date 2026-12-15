@@ -12,7 +12,6 @@ const DIFFICULTIES = [
   { id: 'dificil', label: 'Difícil', accent: '#E60012', turn: 10, round: 90 }
 ]
 const FIESTA_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7', '#FF6A00']
-const FIESTA_STEP_SECONDS = 2
 
 const getFiestaConfig = (playerCount) => {
   if (playerCount <= 4) return { every: 15, duration: 20 }
@@ -307,7 +306,7 @@ export default function Cronometro({ onExit }) {
 
   // fiesta
   const [turnHits, setTurnHits] = useState(0)
-  const [fiesta, setFiesta] = useState(null) // { playerIndex, secondsLeft, remaining }
+  const [fiesta, setFiesta] = useState(null) // { playerIndex, secondsLeft, duration, stepsLeft }
   const [fiestaColorIndex, setFiestaColorIndex] = useState(0)
   const [nextFiestaHit, setNextFiestaHit] = useState(15)
 
@@ -384,9 +383,12 @@ export default function Cronometro({ onExit }) {
   const startFiesta = useCallback(() => {
     const total = playersRef.current.length || 1
     const startIndex = activeRef.current % total
-    const next = { playerIndex: startIndex, secondsLeft: FIESTA_STEP_SECONDS, stepsLeft: total }
+    const cfg = fiestaConfigRef.current
+    const next = { playerIndex: startIndex, secondsLeft: cfg.duration, duration: cfg.duration, stepsLeft: total }
     fiestaRef.current = next
     setFiesta(next)
+    setActiveIndex(startIndex)
+    activeRef.current = startIndex
     setFiestaColorIndex((i) => (i + 1) % FIESTA_COLORS.length)
   }, [])
 
@@ -394,7 +396,7 @@ export default function Cronometro({ onExit }) {
     if (!running) return
 
     const id = setInterval(() => {
-      // Fiesta mode: resalta a cada jugador por 2s hasta que toque a todos
+      // Fiesta mode: turno de fiesta para CADA jugador (duración según cantidad)
       if (fiestaRef.current) {
         const f = fiestaRef.current
         const nextSec = f.secondsLeft - 1
@@ -415,7 +417,7 @@ export default function Cronometro({ onExit }) {
             return
           }
           const nextIndex = (f.playerIndex + 1) % total
-          const next = { playerIndex: nextIndex, secondsLeft: FIESTA_STEP_SECONDS, stepsLeft: remaining }
+          const next = { playerIndex: nextIndex, secondsLeft: f.duration, duration: f.duration, stepsLeft: remaining }
           fiestaRef.current = next
           setFiesta(next)
           setActiveIndex(nextIndex)
@@ -763,7 +765,7 @@ export default function Cronometro({ onExit }) {
               <div className="mt-6 font-outfit text-8xl sm:text-9xl font-black tabular-nums drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
                 {fiesta.secondsLeft}
               </div>
-              <p className="mt-4 text-sm text-white/85">Pasa por todos (2s cada uno) y vuelve el juego</p>
+              <p className="mt-4 text-sm text-white/85">Turno de fiesta para cada jugador ({fiesta.duration}s c/u). Luego vuelve el juego.</p>
             </div>
           </motion.div>
         )}
