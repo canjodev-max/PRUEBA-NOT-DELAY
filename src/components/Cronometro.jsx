@@ -486,6 +486,46 @@ export default function Cronometro({ onExit }) {
     else startTimer()
   }
 
+  const passTurn = () => {
+    if (!playersRef.current.length) return
+    if (fiestaRef.current) return
+    if (roundRef.current <= 0) {
+      setShowFinishedModal(true)
+      return
+    }
+
+    // contar toque manual y pasar al siguiente jugador
+    const nextHits = turnHitsRef.current + 1
+    turnHitsRef.current = nextHits
+    setTurnHits(nextHits)
+
+    const nextPlayer = (activeRef.current + 1) % playersRef.current.length
+    activeRef.current = nextPlayer
+    setActiveIndex(nextPlayer)
+
+    const cfg = fiestaConfigRef.current
+    if (nextHits > 0 && nextHits % cfg.every === 0) {
+      // reinicia el turno al salir de fiesta
+      turnRef.current = currentDifficulty.turn
+      setTurn(currentDifficulty.turn)
+      startFiesta()
+      // asegurar que el tiempo general siga corriendo
+      if (!runningRef.current) {
+        runningRef.current = true
+        setRunning(true)
+      }
+      return
+    }
+
+    turnRef.current = currentDifficulty.turn
+    setTurn(currentDifficulty.turn)
+
+    if (!runningRef.current) {
+      runningRef.current = true
+      setRunning(true)
+    }
+  }
+
   const randomRound = () => {
     if (!playersRef.current.length) return
     const nextPlayer = Math.floor(Math.random() * playersRef.current.length)
@@ -744,57 +784,50 @@ export default function Cronometro({ onExit }) {
 
         {/* Temporizador central */}
         <div className="flex flex-col items-center justify-center">
+          {/* Pausa/Reanuda tiempo general (arriba del cronómetro) */}
+          <div className="mb-2">
+            <button
+              type="button"
+              onClick={toggleTimer}
+              className={`w-12 h-12 rounded-2xl border flex items-center justify-center transition-colors shadow-sm ${
+                running
+                  ? 'bg-white border-black/10 text-[#0038FF]'
+                  : 'bg-[#0038FF] border-[#0038FF] text-white'
+              }`}
+              aria-label={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
+              aria-pressed={!running}
+              title={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
+            >
+              {running ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              )}
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={toggleTimer}
+            onClick={passTurn}
             className={`font-outfit font-black leading-none tracking-[-0.04em] tabular-nums text-[clamp(4.6rem,26vw,8.5rem)] transition-colors ${
               warning ? 'text-[#E60012]' : 'text-[#0038FF]'
             }`}
-            aria-label={running ? 'Pausar temporizador' : 'Iniciar temporizador'}
+            aria-label="Reiniciar turno y pasar a la siguiente persona"
+            title="Toca para pasar al siguiente"
           >
             {String(turn).padStart(2, '0')}
           </button>
           <p className="mt-1 text-xs sm:text-sm font-medium text-[#0e0e10]/60">
-            Toca para pausar / reanudar
+            Toca el número para pasar al siguiente (reinicia el turno)
           </p>
 
           <div className="mt-2 text-[11px] sm:text-xs font-bold text-[#0e0e10]/45">
             Toques: {turnHits} / {fiestaConfig.every}
-          </div>
-
-          {/* Controles de pausa y reproducción */}
-          <div className="flex items-center gap-3 mt-3">
-            <button
-              type="button"
-              onClick={pauseTimer}
-              className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-                !running
-                  ? 'bg-[#0038FF] border-[#0038FF] text-white'
-                  : 'bg-white border-black/10 text-[#0038FF]'
-              }`}
-              aria-label="Pausar"
-              aria-pressed={!running}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <rect x="6" y="4" width="4" height="16" rx="1" />
-                <rect x="14" y="4" width="4" height="16" rx="1" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              onClick={startTimer}
-              className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-                running
-                  ? 'bg-[#0038FF] border-[#0038FF] text-white'
-                  : 'bg-white border-black/10 text-[#0038FF]'
-              }`}
-              aria-label="Reanudar"
-              aria-pressed={running}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <polygon points="6 4 20 12 6 20 6 4" />
-              </svg>
-            </button>
           </div>
 
           <button
