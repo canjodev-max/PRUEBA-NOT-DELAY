@@ -504,12 +504,12 @@ export default function Cronometro({ onExit }) {
     setActiveIndex(nextPlayer)
 
     const cfg = fiestaConfigRef.current
+    // siempre reinicia el contador central al tocar/pasar turno
+    turnRef.current = currentDifficulty.turn
+    setTurn(currentDifficulty.turn)
+
     if (nextHits > 0 && nextHits % cfg.every === 0) {
-      // reinicia el turno al salir de fiesta
-      turnRef.current = currentDifficulty.turn
-      setTurn(currentDifficulty.turn)
       startFiesta()
-      // asegurar que el tiempo general siga corriendo
       if (!runningRef.current) {
         runningRef.current = true
         setRunning(true)
@@ -517,9 +517,7 @@ export default function Cronometro({ onExit }) {
       return
     }
 
-    turnRef.current = currentDifficulty.turn
-    setTurn(currentDifficulty.turn)
-
+    // si no estaba corriendo, arrancar para que el juego continúe
     if (!runningRef.current) {
       runningRef.current = true
       setRunning(true)
@@ -724,8 +722,33 @@ export default function Cronometro({ onExit }) {
         {/* Reloj de ronda, dificultad y reinicio de partida */}
         <div className="flex items-center justify-between gap-2 sm:gap-3 mb-4 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="rounded-full bg-white border border-black/10 shadow-sm px-5 py-2 font-outfit font-black text-[#0038FF] tabular-nums">
-              {fmt(round)}
+            <div className="flex items-center gap-2">
+              <div className="rounded-full bg-white border border-black/10 shadow-sm px-5 py-2 font-outfit font-black text-[#0038FF] tabular-nums">
+                {fmt(round)}
+              </div>
+              <button
+                type="button"
+                onClick={toggleTimer}
+                className={`w-10 h-10 rounded-full border flex items-center justify-center transition-colors shadow-sm ${
+                  running
+                    ? 'bg-white border-black/10 text-[#0038FF]'
+                    : 'bg-[#0038FF] border-[#0038FF] text-white'
+                }`}
+                aria-label={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
+                aria-pressed={!running}
+                title={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
+              >
+                {running ? (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="4" width="4" height="16" rx="1" />
+                    <rect x="14" y="4" width="4" height="16" rx="1" />
+                  </svg>
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                )}
+              </button>
             </div>
             <span
               className="rounded-full border px-3 py-2 text-xs font-black"
@@ -784,33 +807,6 @@ export default function Cronometro({ onExit }) {
 
         {/* Temporizador central */}
         <div className="flex flex-col items-center justify-center">
-          {/* Pausa/Reanuda tiempo general (arriba del cronómetro) */}
-          <div className="mb-2">
-            <button
-              type="button"
-              onClick={toggleTimer}
-              className={`w-12 h-12 rounded-2xl border flex items-center justify-center transition-colors shadow-sm ${
-                running
-                  ? 'bg-white border-black/10 text-[#0038FF]'
-                  : 'bg-[#0038FF] border-[#0038FF] text-white'
-              }`}
-              aria-label={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
-              aria-pressed={!running}
-              title={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
-            >
-              {running ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="6" y="4" width="4" height="16" rx="1" />
-                  <rect x="14" y="4" width="4" height="16" rx="1" />
-                </svg>
-              ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <polygon points="6 4 20 12 6 20 6 4" />
-                </svg>
-              )}
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={passTurn}
