@@ -1,30 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-const DEFAULT_TURN = 15
-const DEFAULT_ROUND = 120
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = 6
 const EXTRA_NAMES = ['Camila', 'Diego', 'Martina', 'Nicolás', 'Elena', 'Thiago']
 const ACCENTS = ['#E60012', '#0038FF', '#FFCC00', '#00B140']
 const DIFFICULTIES = [
-  { id: 'facil', label: 'Fácil', accent: '#00B140' },
-  { id: 'normal', label: 'Normal', accent: '#0038FF' },
-  { id: 'experto', label: 'Experto', accent: '#E60012' }
+  { id: 'facil', label: 'Fácil', accent: '#00B140', turn: 20, round: 120 },
+  { id: 'normal', label: 'Normal', accent: '#0038FF', turn: 15, round: 120 },
+  { id: 'dificil', label: 'Difícil', accent: '#E60012', turn: 10, round: 90 }
 ]
-const STAR_PATH = '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2'
+const FIESTA_WAIT = 3
+const FIESTA_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7', '#FF6A00']
+
+const getFiestaConfig = (playerCount) => {
+  if (playerCount <= 4) return { every: 15, duration: 20 }
+  return { every: 25, duration: 15 }
+}
 
 const createId = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
   return `p-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
-
-const createInitialPlayers = () => ([
-  { id: createId(), name: 'Mateo', stars: 2 },
-  { id: createId(), name: 'Sofía', stars: 1 },
-  { id: createId(), name: 'Lucas', stars: 0 },
-  { id: createId(), name: 'Valentina', stars: 0 }
-])
 
 const fmt = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 
@@ -39,7 +36,7 @@ function Star({ filled }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <polygon points={STAR_PATH} />
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
     </svg>
   )
 }
@@ -55,6 +52,7 @@ function SetupMenu({
   onStart,
   onCancel
 }) {
+  const selected = DIFFICULTIES.find((d) => d.id === difficulty)
   return (
     <motion.div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e0e10]/35 backdrop-blur-sm p-3 sm:p-4"
@@ -177,6 +175,9 @@ function SetupMenu({
                 )
               })}
             </div>
+            <p className="mt-2 text-xs text-[#0e0e10]/55">
+              {selected ? `${selected.label}: ${selected.turn}s por turno · ${fmt(selected.round)} global.` : ''}
+            </p>
           </section>
 
           <div className="mt-6 space-y-2">
@@ -287,10 +288,10 @@ function PlayerCard({
 }
 
 export default function Cronometro({ onExit }) {
-  const [players, setPlayers] = useState(createInitialPlayers)
+  const [players, setPlayers] = useState([])
   const [activeIndex, setActiveIndex] = useState(0)
-  const [turn, setTurn] = useState(DEFAULT_TURN)
-  const [round, setRound] = useState(DEFAULT_ROUND)
+  const [turn, setTurn] = useState(15)
+  const [round, setRound] = useState(120)
   const [running, setRunning] = useState(false)
   const [showFinishedModal, setShowFinishedModal] = useState(false)
   const [audioError, setAudioError] = useState(false)
@@ -301,6 +302,11 @@ export default function Cronometro({ onExit }) {
   const [setupNames, setSetupNames] = useState(() => Array(MAX_PLAYERS).fill(''))
   const [difficulty, setDifficulty] = useState('normal')
 
+  // fiesta
+  const [turnHits, setTurnHits] = useState(0)
+  const [fiesta, setFiesta] = useState(null) // { phase: 'party'|'wait', secondsLeft, duration }
+  const [fiestaColorIndex, setFiestaColorIndex] = useState(0)
+
   const currentDifficulty = DIFFICULTIES.find((option) => option.id === difficulty) ?? DIFFICULTIES[1]
   const canStart = Array.from({ length: playerCount }).every((_, index) => setupNames[index]?.trim())
 
@@ -310,12 +316,18 @@ export default function Cronometro({ onExit }) {
   const turnRef = useRef(turn)
   const roundRef = useRef(round)
   const runningRef = useRef(running)
+  const fiestaRef = useRef(fiesta)
+  const turnHitsRef = useRef(turnHits)
+  const fiestaConfigRef = useRef(getFiestaConfig(playerCount))
 
   useEffect(() => { playersRef.current = players }, [players])
   useEffect(() => { activeRef.current = activeIndex }, [activeIndex])
   useEffect(() => { turnRef.current = turn }, [turn])
   useEffect(() => { roundRef.current = round }, [round])
   useEffect(() => { runningRef.current = running }, [running])
+  useEffect(() => { fiestaRef.current = fiesta }, [fiesta])
+  useEffect(() => { turnHitsRef.current = turnHits }, [turnHits])
+  useEffect(() => { fiestaConfigRef.current = getFiestaConfig(players.length || playerCount) }, [players.length, playerCount])
 
   useEffect(() => {
     return () => {
@@ -349,10 +361,51 @@ export default function Cronometro({ onExit }) {
     }
   }, [])
 
+  const startFiesta = useCallback(() => {
+    const cfg = fiestaConfigRef.current
+    const next = { phase: 'party', secondsLeft: cfg.duration, duration: cfg.duration }
+    fiestaRef.current = next
+    setFiesta(next)
+    setFiestaColorIndex(0)
+  }, [])
+
   useEffect(() => {
     if (!running) return
 
     const id = setInterval(() => {
+      // Fiesta mode takes over the screen/timers
+      if (fiestaRef.current) {
+        const f = fiestaRef.current
+        const nextSec = f.secondsLeft - 1
+        if (f.phase === 'party') {
+          setFiestaColorIndex((i) => (i + 1) % FIESTA_COLORS.length)
+          if (nextSec <= 0) {
+            const waitState = { phase: 'wait', secondsLeft: FIESTA_WAIT, duration: f.duration }
+            fiestaRef.current = waitState
+            setFiesta(waitState)
+          } else {
+            const next = { ...f, secondsLeft: nextSec }
+            fiestaRef.current = next
+            setFiesta(next)
+          }
+        } else {
+          // wait phase -> end fiesta and resume normal turn
+          if (nextSec <= 0) {
+            fiestaRef.current = null
+            setFiesta(null)
+            // restart turn timer after fiesta
+            turnRef.current = currentDifficulty.turn
+            setTurn(currentDifficulty.turn)
+          } else {
+            const next = { ...f, secondsLeft: nextSec }
+            fiestaRef.current = next
+            setFiesta(next)
+          }
+        }
+        return
+      }
+
+      // normal timer
       if (roundRef.current > 0) {
         const nextRound = roundRef.current - 1
         roundRef.current = nextRound
@@ -375,28 +428,48 @@ export default function Cronometro({ onExit }) {
         const nextTurn = turnRef.current - 1
         turnRef.current = nextTurn
         setTurn(nextTurn)
-        if (nextTurn === 0) void playBeep()
+        if (nextTurn === 0) {
+          void playBeep()
+          // count a "toque"/hit when turn reaches 0
+          const nextHits = turnHitsRef.current + 1
+          turnHitsRef.current = nextHits
+          setTurnHits(nextHits)
+
+          // advance to next player for the next turn
+          const nextPlayer = (activeRef.current + 1) % (playersRef.current.length || 1)
+          activeRef.current = nextPlayer
+          setActiveIndex(nextPlayer)
+
+          const cfg = fiestaConfigRef.current
+          if (nextHits > 0 && nextHits % cfg.every === 0) {
+            startFiesta()
+            return
+          }
+
+          // normal next turn
+          turnRef.current = currentDifficulty.turn
+          setTurn(currentDifficulty.turn)
+        }
       } else {
-        const nextPlayer = (activeRef.current + 1) % playersRef.current.length
-        activeRef.current = nextPlayer
-        setActiveIndex(nextPlayer)
-        turnRef.current = DEFAULT_TURN
-        setTurn(DEFAULT_TURN)
+        // safety fallback
+        turnRef.current = currentDifficulty.turn
+        setTurn(currentDifficulty.turn)
       }
     }, 1000)
 
     return () => clearInterval(id)
-  }, [running, playBeep])
+  }, [running, playBeep, startFiesta, currentDifficulty.turn])
 
   const startTimer = () => {
     if (runningRef.current) return
+    if (playersRef.current.length === 0) return
     if (roundRef.current <= 0) {
-      roundRef.current = DEFAULT_ROUND
-      setRound(DEFAULT_ROUND)
+      roundRef.current = currentDifficulty.round
+      setRound(currentDifficulty.round)
     }
     if (turnRef.current <= 0) {
-      turnRef.current = DEFAULT_TURN
-      setTurn(DEFAULT_TURN)
+      turnRef.current = currentDifficulty.turn
+      setTurn(currentDifficulty.turn)
     }
     setShowFinishedModal(false)
     runningRef.current = true
@@ -418,12 +491,12 @@ export default function Cronometro({ onExit }) {
     const nextPlayer = Math.floor(Math.random() * playersRef.current.length)
     activeRef.current = nextPlayer
     setActiveIndex(nextPlayer)
-    turnRef.current = DEFAULT_TURN
-    setTurn(DEFAULT_TURN)
+    turnRef.current = currentDifficulty.turn
+    setTurn(currentDifficulty.turn)
 
     if (roundRef.current <= 0) {
-      roundRef.current = DEFAULT_ROUND
-      setRound(DEFAULT_ROUND)
+      roundRef.current = currentDifficulty.round
+      setRound(currentDifficulty.round)
     }
 
     setShowFinishedModal(false)
@@ -445,18 +518,25 @@ export default function Cronometro({ onExit }) {
       name: name.trim(),
       stars: 0
     }))
+    const diff = DIFFICULTIES.find((d) => d.id === difficulty) || DIFFICULTIES[1]
 
     setPlayers(nextPlayers)
+    playersRef.current = nextPlayers
     setActiveIndex(0)
     activeRef.current = 0
-    setTurn(DEFAULT_TURN)
-    turnRef.current = DEFAULT_TURN
-    setRound(DEFAULT_ROUND)
-    roundRef.current = DEFAULT_ROUND
+    setTurn(diff.turn)
+    turnRef.current = diff.turn
+    setRound(diff.round)
+    roundRef.current = diff.round
     setRunning(false)
     runningRef.current = false
     setShowFinishedModal(false)
     setEditingId(null)
+    setTurnHits(0)
+    turnHitsRef.current = 0
+    setFiesta(null)
+    fiestaRef.current = null
+    setFiestaColorIndex(0)
     setSetupOpen(false)
   }
 
@@ -492,11 +572,15 @@ export default function Cronometro({ onExit }) {
 
   const finishRound = () => {
     pauseTimer()
-    turnRef.current = DEFAULT_TURN
-    roundRef.current = DEFAULT_ROUND
-    setTurn(DEFAULT_TURN)
-    setRound(DEFAULT_ROUND)
+    turnRef.current = currentDifficulty.turn
+    roundRef.current = currentDifficulty.round
+    setTurn(currentDifficulty.turn)
+    setRound(currentDifficulty.round)
     setShowFinishedModal(false)
+    setTurnHits(0)
+    turnHitsRef.current = 0
+    setFiesta(null)
+    fiestaRef.current = null
   }
 
   const resetMatch = () => {
@@ -504,12 +588,16 @@ export default function Cronometro({ onExit }) {
     setPlayers((prev) => prev.map((player) => ({ ...player, stars: 0 })))
     activeRef.current = 0
     setActiveIndex(0)
-    turnRef.current = DEFAULT_TURN
-    roundRef.current = DEFAULT_ROUND
-    setTurn(DEFAULT_TURN)
-    setRound(DEFAULT_ROUND)
+    turnRef.current = currentDifficulty.turn
+    roundRef.current = currentDifficulty.round
+    setTurn(currentDifficulty.turn)
+    setRound(currentDifficulty.round)
     setEditingId(null)
     setShowFinishedModal(false)
+    setTurnHits(0)
+    turnHitsRef.current = 0
+    setFiesta(null)
+    fiestaRef.current = null
   }
 
   const exitMatch = () => {
@@ -517,10 +605,17 @@ export default function Cronometro({ onExit }) {
     if (onExit) onExit()
   }
 
+  const openSetup = () => {
+    pauseTimer()
+    setSetupOpen(true)
+  }
+
   const half = Math.ceil(players.length / 2)
   const topPlayers = players.slice(0, half)
   const bottomPlayers = players.slice(half)
   const warning = turn <= 5 && turn > 0
+  const fiestaConfig = getFiestaConfig(players.length || playerCount)
+  const fiestaBg = FIESTA_COLORS[fiestaColorIndex % FIESTA_COLORS.length]
 
   return (
     <>
@@ -534,14 +629,61 @@ export default function Cronometro({ onExit }) {
           onChangeName={changeSetupName}
           onSelectDifficulty={setDifficulty}
           onStart={startMatch}
-          onCancel={onExit}
+          onCancel={onExit || (() => setSetupOpen(false))}
         />
       )}
+
+      <AnimatePresence>
+        {fiesta && (
+          <motion.div
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="absolute inset-0"
+              animate={{ backgroundColor: fiesta.phase === 'party' ? [FIESTA_COLORS[0], FIESTA_COLORS[1], FIESTA_COLORS[2], FIESTA_COLORS[3], FIESTA_COLORS[4], FIESTA_COLORS[5], FIESTA_COLORS[0]] : '#111827' }}
+              transition={{ duration: fiesta.phase === 'party' ? 2.4 : 0.3, repeat: fiesta.phase === 'party' ? Infinity : 0, ease: 'linear' }}
+              style={{ backgroundColor: fiesta.phase === 'party' ? fiestaBg : '#111827' }}
+            />
+            <div className="relative z-10 w-full max-w-md text-center text-white">
+              {fiesta.phase === 'party' ? (
+                <>
+                  <motion.div
+                    className="text-6xl sm:text-7xl mb-3"
+                    animate={{ rotate: [0, -10, 10, -10, 0], scale: [1, 1.1, 1] }}
+                    transition={{ duration: 0.8, repeat: Infinity }}
+                  >
+                    🎉
+                  </motion.div>
+                  <h2 className="font-outfit text-5xl sm:text-6xl font-black tracking-tight drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
+                    ¡FIESTA!
+                  </h2>
+                  <p className="mt-3 text-white/90 font-semibold">Bailen, cambien de lugar o hagan un reto</p>
+                  <div className="mt-6 font-outfit text-8xl sm:text-9xl font-black tabular-nums drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
+                    {fiesta.secondsLeft}
+                  </div>
+                  <p className="mt-4 text-sm text-white/85">La fiesta termina y vuelve el juego automáticamente</p>
+                </>
+              ) : (
+                <>
+                  <div className="text-5xl mb-3">⏳</div>
+                  <h2 className="font-outfit text-4xl sm:text-5xl font-black tracking-tight">Preparados...</h2>
+                  <p className="mt-3 text-white/80 font-semibold">La ronda continúa en</p>
+                  <div className="mt-6 font-outfit text-8xl font-black tabular-nums">{fiesta.secondsLeft}</div>
+                  <p className="mt-4 text-sm text-white/75">Volviendo al contador de {currentDifficulty.turn} segundos</p>
+                </>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="relative w-full max-w-2xl mx-auto select-none text-[#0e0e10]">
         {/* Reloj de ronda, dificultad y reinicio de partida */}
         <div className="flex items-center justify-between gap-2 sm:gap-3 mb-4 flex-wrap">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="rounded-full bg-white border border-black/10 shadow-sm px-5 py-2 font-outfit font-black text-[#0038FF] tabular-nums">
               {fmt(round)}
             </div>
@@ -555,211 +697,227 @@ export default function Cronometro({ onExit }) {
             >
               {currentDifficulty.label}
             </span>
+            <span className="rounded-full bg-white border border-black/10 px-3 py-2 text-[11px] font-bold text-[#0e0e10]/60">
+              Fiesta: cada {fiestaConfig.every} toques
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={resetMatch}
-            className="rounded-full bg-white border border-black/10 shadow-sm px-4 py-2 text-xs sm:text-sm font-bold text-[#0e0e10]"
-            aria-label="Reiniciar partida y estrellas"
-          >
-            Reiniciar partida
-          </button>
-        </div>
-
-      {/* Jugadores de arriba */}
-      <div className="flex items-stretch justify-center gap-2 sm:gap-3 min-h-[84px] mb-4">
-        {topPlayers.map((player) => {
-          const index = players.findIndex((p) => p.id === player.id)
-          return (
-            <PlayerCard
-              key={player.id}
-              player={player}
-              accent={ACCENTS[index % ACCENTS.length]}
-              active={running && index === activeIndex}
-              editing={editingId === player.id}
-              draftName={draftName}
-              onStartEdit={() => startEditing(player)}
-              onChangeName={setDraftName}
-              onCommitName={commitName}
-              onCancelName={() => setEditingId(null)}
-              onSetStars={(star) => setStars(player.id, star)}
-            />
-          )
-        })}
-      </div>
-
-      {/* Temporizador central */}
-      <div className="flex flex-col items-center justify-center">
-        <button
-          type="button"
-          onClick={toggleTimer}
-          className={`font-outfit font-black leading-none tracking-[-0.04em] tabular-nums text-[clamp(4.6rem,26vw,8.5rem)] transition-colors ${
-            warning ? 'text-[#E60012]' : 'text-[#0038FF]'
-          }`}
-          aria-label={running ? 'Pausar temporizador' : 'Iniciar temporizador'}
-        >
-          {String(turn).padStart(2, '0')}
-        </button>
-        <p className="mt-1 text-xs sm:text-sm font-medium text-[#0e0e10]/60">
-          Toca para pausar / reanudar
-        </p>
-
-        {/* Controles de pausa y reproducción */}
-        <div className="flex items-center gap-3 mt-3">
-          <button
-            type="button"
-            onClick={pauseTimer}
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-              !running
-                ? 'bg-[#0038FF] border-[#0038FF] text-white'
-                : 'bg-white border-black/10 text-[#0038FF]'
-            }`}
-            aria-label="Pausar"
-            aria-pressed={!running}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="6" y="4" width="4" height="16" rx="1" />
-              <rect x="14" y="4" width="4" height="16" rx="1" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={startTimer}
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-              running
-                ? 'bg-[#0038FF] border-[#0038FF] text-white'
-                : 'bg-white border-black/10 text-[#0038FF]'
-            }`}
-            aria-label="Reanudar"
-            aria-pressed={running}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <polygon points="6 4 20 12 6 20 6 4" />
-            </svg>
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={randomRound}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#0038FF] px-5 py-2 text-sm font-black text-white shadow-[0_10px_25px_-12px_rgba(0,56,255,0.9)]"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="4" fill="rgba(255,255,255,0.28)" />
-            <circle cx="8.5" cy="8.5" r="1.6" fill="#fff" />
-            <circle cx="15.5" cy="8.5" r="1.6" fill="#fff" />
-            <circle cx="12" cy="12" r="1.6" fill="#fff" />
-            <circle cx="8.5" cy="15.5" r="1.6" fill="#fff" />
-            <circle cx="15.5" cy="15.5" r="1.6" fill="#fff" />
-          </svg>
-          Ronda Aleatoria
-        </button>
-
-        {audioError && (
-          <p className="mt-2 text-center text-xs text-[#C40010]">
-            Aviso: no se pudo reproducir el sonido en este dispositivo.
-          </p>
-        )}
-      </div>
-
-      {/* Jugadores de abajo */}
-      <div className="flex items-stretch justify-center gap-2 sm:gap-3 min-h-[84px] mt-4">
-        {bottomPlayers.map((player) => {
-          const index = players.findIndex((p) => p.id === player.id)
-          return (
-            <PlayerCard
-              key={player.id}
-              player={player}
-              accent={ACCENTS[index % ACCENTS.length]}
-              active={running && index === activeIndex}
-              editing={editingId === player.id}
-              draftName={draftName}
-              onStartEdit={() => startEditing(player)}
-              onChangeName={setDraftName}
-              onCommitName={commitName}
-              onCancelName={() => setEditingId(null)}
-              onSetStars={(star) => setStars(player.id, star)}
-            />
-          )
-        })}
-      </div>
-
-      {/* Controles inferiores */}
-      <div className="mt-5 flex flex-col items-center gap-3">
-        <div className="inline-flex items-center gap-3 rounded-full bg-white border border-black/10 shadow-sm pl-4 pr-1.5 py-1.5 text-sm font-bold">
-          <span>{players.length} {players.length === 1 ? 'Jugador' : 'Jugadores'}</span>
-          <button
-            type="button"
-            onClick={addPlayer}
-            disabled={players.length >= MAX_PLAYERS}
-            className="w-7 h-7 rounded-full bg-[#0038FF] text-white text-lg leading-none flex items-center justify-center disabled:bg-black/10 disabled:text-black/30"
-            aria-label="Agregar jugador"
-            title={players.length >= MAX_PLAYERS ? 'Máximo 6 jugadores' : 'Agregar jugador'}
-          >
-            +
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={finishRound}
-          className="rounded-xl bg-[#E60012]/10 border border-[#E60012]/30 px-7 py-3 text-sm font-black text-[#C40010]"
-          aria-label="Finalizar ronda y reiniciar tiempos"
-        >
-          Finalizar Ronda
-        </button>
-      </div>
-
-      <AnimatePresence>
-        {showFinishedModal && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Fin de la ronda"
-          >
-            <motion.div
-              className="w-full max-w-sm rounded-2xl sm:rounded-3xl border border-black/10 bg-white p-6 sm:p-8 text-center shadow-2xl"
-              initial={{ scale: 0.6, y: 40 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.6, y: 40 }}
-              transition={{ type: 'spring', stiffness: 180, damping: 14 }}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openSetup}
+              className="rounded-full bg-white border border-black/10 shadow-sm px-4 py-2 text-xs sm:text-sm font-bold text-[#0e0e10]"
             >
-              <div
-                className="mx-auto mb-4 h-14 w-14 sm:h-16 sm:w-16 rounded-full flex items-center justify-center text-2xl sm:text-3xl"
-                style={{ background: 'linear-gradient(135deg, #E60012, #0038FF)' }}
-                aria-hidden="true"
+              Configurar
+            </button>
+            <button
+              type="button"
+              onClick={resetMatch}
+              className="rounded-full bg-white border border-black/10 shadow-sm px-4 py-2 text-xs sm:text-sm font-bold text-[#0e0e10]"
+              aria-label="Reiniciar partida y estrellas"
+            >
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        {/* Jugadores de arriba */}
+        <div className="flex items-stretch justify-center gap-2 sm:gap-3 min-h-[84px] mb-4">
+          {topPlayers.map((player) => {
+            const index = players.findIndex((p) => p.id === player.id)
+            return (
+              <PlayerCard
+                key={player.id}
+                player={player}
+                accent={ACCENTS[index % ACCENTS.length]}
+                active={running && index === activeIndex}
+                editing={editingId === player.id}
+                draftName={draftName}
+                onStartEdit={() => startEditing(player)}
+                onChangeName={setDraftName}
+                onCommitName={commitName}
+                onCancelName={() => setEditingId(null)}
+                onSetStars={(star) => setStars(player.id, star)}
+              />
+            )
+          })}
+        </div>
+
+        {/* Temporizador central */}
+        <div className="flex flex-col items-center justify-center">
+          <button
+            type="button"
+            onClick={toggleTimer}
+            className={`font-outfit font-black leading-none tracking-[-0.04em] tabular-nums text-[clamp(4.6rem,26vw,8.5rem)] transition-colors ${
+              warning ? 'text-[#E60012]' : 'text-[#0038FF]'
+            }`}
+            aria-label={running ? 'Pausar temporizador' : 'Iniciar temporizador'}
+          >
+            {String(turn).padStart(2, '0')}
+          </button>
+          <p className="mt-1 text-xs sm:text-sm font-medium text-[#0e0e10]/60">
+            Toca para pausar / reanudar
+          </p>
+
+          <div className="mt-2 text-[11px] sm:text-xs font-bold text-[#0e0e10]/45">
+            Toques: {turnHits} / {fiestaConfig.every}
+          </div>
+
+          {/* Controles de pausa y reproducción */}
+          <div className="flex items-center gap-3 mt-3">
+            <button
+              type="button"
+              onClick={pauseTimer}
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
+                !running
+                  ? 'bg-[#0038FF] border-[#0038FF] text-white'
+                  : 'bg-white border-black/10 text-[#0038FF]'
+              }`}
+              aria-label="Pausar"
+              aria-pressed={!running}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={startTimer}
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
+                running
+                  ? 'bg-[#0038FF] border-[#0038FF] text-white'
+                  : 'bg-white border-black/10 text-[#0038FF]'
+              }`}
+              aria-label="Reanudar"
+              aria-pressed={running}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={randomRound}
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#0038FF] px-5 py-2 text-sm font-black text-white shadow-[0_10px_25px_-12px_rgba(0,56,255,0.9)]"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4" fill="rgba(255,255,255,0.28)" />
+              <circle cx="8.5" cy="8.5" r="1.6" fill="#fff" />
+              <circle cx="15.5" cy="8.5" r="1.6" fill="#fff" />
+              <circle cx="12" cy="12" r="1.6" fill="#fff" />
+              <circle cx="8.5" cy="15.5" r="1.6" fill="#fff" />
+              <circle cx="15.5" cy="15.5" r="1.6" fill="#fff" />
+            </svg>
+            Ronda Aleatoria
+          </button>
+
+          {audioError && (
+            <p className="mt-2 text-center text-xs text-[#C40010]">
+              Aviso: no se pudo reproducir el sonido en este dispositivo.
+            </p>
+          )}
+        </div>
+
+        {/* Jugadores de abajo */}
+        <div className="flex items-stretch justify-center gap-2 sm:gap-3 min-h-[84px] mt-4">
+          {bottomPlayers.map((player) => {
+            const index = players.findIndex((p) => p.id === player.id)
+            return (
+              <PlayerCard
+                key={player.id}
+                player={player}
+                accent={ACCENTS[index % ACCENTS.length]}
+                active={running && index === activeIndex}
+                editing={editingId === player.id}
+                draftName={draftName}
+                onStartEdit={() => startEditing(player)}
+                onChangeName={setDraftName}
+                onCommitName={commitName}
+                onCancelName={() => setEditingId(null)}
+                onSetStars={(star) => setStars(player.id, star)}
+              />
+            )
+          })}
+        </div>
+
+        {/* Controles inferiores */}
+        <div className="mt-5 flex flex-col items-center gap-3">
+          <div className="inline-flex items-center gap-3 rounded-full bg-white border border-black/10 shadow-sm pl-4 pr-1.5 py-1.5 text-sm font-bold">
+            <span>{players.length} {players.length === 1 ? 'Jugador' : 'Jugadores'}</span>
+            <button
+              type="button"
+              onClick={addPlayer}
+              disabled={players.length >= MAX_PLAYERS}
+              className="w-7 h-7 rounded-full bg-[#0038FF] text-white text-lg leading-none flex items-center justify-center disabled:bg-black/10 disabled:text-black/30"
+              aria-label="Agregar jugador"
+              title={players.length >= MAX_PLAYERS ? 'Máximo 6 jugadores' : 'Agregar jugador'}
+            >
+              +
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={finishRound}
+            className="rounded-xl bg-[#E60012]/10 border border-[#E60012]/30 px-7 py-3 text-sm font-black text-[#C40010]"
+            aria-label="Finalizar ronda y reiniciar tiempos"
+          >
+            Finalizar Ronda
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {showFinishedModal && (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Fin de la ronda"
+            >
+              <motion.div
+                className="w-full max-w-sm rounded-2xl sm:rounded-3xl border border-black/10 bg-white p-6 sm:p-8 text-center shadow-2xl"
+                initial={{ scale: 0.6, y: 40 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.6, y: 40 }}
+                transition={{ type: 'spring', stiffness: 180, damping: 14 }}
               >
-                🏁
-              </div>
-              <h2 className="font-outfit text-xl sm:text-2xl font-black text-[#0e0e10] mb-2 sm:mb-3">
-                Fin de la Ronda
-              </h2>
-              <p className="mb-4 sm:mb-6 text-xs sm:text-sm text-[#0e0e10]/60">
-                El tiempo global terminó.
-              </p>
-              <div className="flex gap-2 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={finishRound}
-                  className="flex-1 rounded-xl bg-[#0038FF] py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white"
+                <div
+                  className="mx-auto mb-4 h-14 w-14 sm:h-16 sm:w-16 rounded-full flex items-center justify-center text-2xl sm:text-3xl"
+                  style={{ background: 'linear-gradient(135deg, #E60012, #0038FF)' }}
+                  aria-hidden="true"
                 >
-                  Reiniciar
-                </button>
-                <button
-                  type="button"
-                  onClick={exitMatch}
-                  className="flex-1 rounded-xl border border-black/10 bg-white py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-[#0e0e10]"
-                >
-                  Salir
-                </button>
-              </div>
+                  🏁
+                </div>
+                <h2 className="font-outfit text-xl sm:text-2xl font-black text-[#0e0e10] mb-2 sm:mb-3">
+                  Fin de la Ronda
+                </h2>
+                <p className="mb-4 sm:mb-6 text-xs sm:text-sm text-[#0e0e10]/60">
+                  El tiempo global terminó.
+                </p>
+                <div className="flex gap-2 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={finishRound}
+                    className="flex-1 rounded-xl bg-[#0038FF] py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white"
+                  >
+                    Reiniciar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exitMatch}
+                    className="flex-1 rounded-xl border border-black/10 bg-white py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-[#0e0e10]"
+                  >
+                    Salir
+                  </button>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
+          )}
         </AnimatePresence>
       </div>
     </>
