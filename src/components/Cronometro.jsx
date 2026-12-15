@@ -11,13 +11,15 @@ const DIFFICULTIES = [
   { id: 'normal', label: 'Normal', accent: '#0038FF', turn: 15, round: 120 },
   { id: 'dificil', label: 'Difícil', accent: '#E60012', turn: 10, round: 90 }
 ]
-const FIESTA_WAIT = 3
 const FIESTA_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7', '#FF6A00']
+const FIESTA_STEP_SECONDS = 2
 
 const getFiestaConfig = (playerCount) => {
   if (playerCount <= 4) return { every: 15, duration: 20 }
   return { every: 25, duration: 15 }
 }
+
+const randomBetween = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min
 
 const createId = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
@@ -305,8 +307,9 @@ export default function Cronometro({ onExit }) {
 
   // fiesta
   const [turnHits, setTurnHits] = useState(0)
-  const [fiesta, setFiesta] = useState(null) // { phase: 'party'|'wait', secondsLeft, duration }
+  const [fiesta, setFiesta] = useState(null) // { playerIndex, secondsLeft, remaining }
   const [fiestaColorIndex, setFiestaColorIndex] = useState(0)
+  const [nextFiestaHit, setNextFiestaHit] = useState(15)
 
   const currentDifficulty = DIFFICULTIES.find((option) => option.id === difficulty) ?? DIFFICULTIES[1]
   const canStart = Array.from({ length: playerCount }).every((_, index) => setupNames[index]?.trim())
@@ -320,6 +323,7 @@ export default function Cronometro({ onExit }) {
   const fiestaRef = useRef(fiesta)
   const turnHitsRef = useRef(turnHits)
   const fiestaConfigRef = useRef(getFiestaConfig(playerCount))
+  const nextFiestaHitRef = useRef(15)
 
   useEffect(() => { playersRef.current = players }, [players])
   useEffect(() => { activeRef.current = activeIndex }, [activeIndex])
@@ -329,6 +333,15 @@ export default function Cronometro({ onExit }) {
   useEffect(() => { fiestaRef.current = fiesta }, [fiesta])
   useEffect(() => { turnHitsRef.current = turnHits }, [turnHits])
   useEffect(() => { fiestaConfigRef.current = getFiestaConfig(players.length || playerCount) }, [players.length, playerCount])
+  useEffect(() => { nextFiestaHitRef.current = nextFiestaHit }, [nextFiestaHit])
+  useEffect(() => {
+    // keep next fiesta target in sync when setup count changes before starting
+    if (players.length === 0) {
+      const first = getFiestaConfig(playerCount).every
+      nextFiestaHitRef.current = first
+      setNextFiestaHit(first)
+    }
+  }, [playerCount, players.length])
 
   useEffect(() => {
     return () => {
@@ -362,46 +375,55 @@ export default function Cronometro({ onExit }) {
     }
   }, [])
 
+  const scheduleNextFiesta = useCallback((baseHits) => {
+    const nextTarget = baseHits + randomBetween(20, 30)
+    nextFiestaHitRef.current = nextTarget
+    setNextFiestaHit(nextTarget)
+  }, [])
+
   const startFiesta = useCallback(() => {
-    const cfg = fiestaConfigRef.current
-    const next = { phase: 'party', secondsLeft: cfg.duration, duration: cfg.duration }
+    const total = playersRef.current.length || 1
+    const startIndex = activeRef.current % total
+    const next = { playerIndex: startIndex, secondsLeft: FIESTA_STEP_SECONDS, stepsLeft: total }
     fiestaRef.current = next
     setFiesta(next)
-    setFiestaColorIndex(0)
+    setFiestaColorIndex((i) => (i + 1) % FIESTA_COLORS.length)
   }, [])
 
   useEffect(() => {
     if (!running) return
 
     const id = setInterval(() => {
-      // Fiesta mode takes over the screen/timers
+      // Fiesta mode: resalta a cada jugador por 2s hasta que toque a todos
       if (fiestaRef.current) {
         const f = fiestaRef.current
         const nextSec = f.secondsLeft - 1
-        if (f.phase === 'party') {
-          setFiestaColorIndex((i) => (i + 1) % FIESTA_COLORS.length)
-          if (nextSec <= 0) {
-            const waitState = { phase: 'wait', secondsLeft: FIESTA_WAIT, duration: f.duration }
-            fiestaRef.current = waitState
-            setFiesta(waitState)
-          } else {
-            const next = { ...f, secondsLeft: nextSec }
-            fiestaRef.current = next
-            setFiesta(next)
-          }
-        } else {
-          // wait phase -> end fiesta and resume normal turn
-          if (nextSec <= 0) {
+        setFiestaColorIndex((i) => (i + 1) % FIESTA_COLORS.length)
+
+        if (nextSec <= 0) {
+          const total = playersRef.current.length || 1
+          const remaining = (f.stepsLeft ?? total) - 1
+          if (remaining <= 0) {
+            // terminó la fiesta para todos -> volver a la normalidad
             fiestaRef.current = null
             setFiesta(null)
-            // restart turn timer after fiesta
+            const nextIndex = (f.playerIndex + 1) % total
+            activeRef.current = nextIndex
+            setActiveIndex(nextIndex)
             turnRef.current = currentDifficulty.turn
             setTurn(currentDifficulty.turn)
-          } else {
-            const next = { ...f, secondsLeft: nextSec }
-            fiestaRef.current = next
-            setFiesta(next)
+            return
           }
+          const nextIndex = (f.playerIndex + 1) % total
+          const next = { playerIndex: nextIndex, secondsLeft: FIESTA_STEP_SECONDS, stepsLeft: remaining }
+          fiestaRef.current = next
+          setFiesta(next)
+          setActiveIndex(nextIndex)
+          activeRef.current = nextIndex
+        } else {
+          const next = { ...f, secondsLeft: nextSec }
+          fiestaRef.current = next
+          setFiesta(next)
         }
         return
       }
@@ -441,9 +463,9 @@ export default function Cronometro({ onExit }) {
           activeRef.current = nextPlayer
           setActiveIndex(nextPlayer)
 
-          const cfg = fiestaConfigRef.current
-          if (nextHits > 0 && nextHits % cfg.every === 0) {
+          if (nextHits >= nextFiestaHitRef.current) {
             startFiesta()
+            scheduleNextFiesta(nextHits)
             return
           }
 
@@ -459,7 +481,7 @@ export default function Cronometro({ onExit }) {
     }, 1000)
 
     return () => clearInterval(id)
-  }, [running, playBeep, startFiesta, currentDifficulty.turn])
+  }, [running, playBeep, startFiesta, scheduleNextFiesta, currentDifficulty.turn])
 
   const startTimer = () => {
     if (runningRef.current) return
@@ -504,13 +526,13 @@ export default function Cronometro({ onExit }) {
     activeRef.current = nextPlayer
     setActiveIndex(nextPlayer)
 
-    const cfg = fiestaConfigRef.current
     // siempre reinicia el contador central al tocar/pasar turno
     turnRef.current = currentDifficulty.turn
     setTurn(currentDifficulty.turn)
 
-    if (nextHits > 0 && nextHits % cfg.every === 0) {
+    if (nextHits >= nextFiestaHitRef.current) {
       startFiesta()
+      scheduleNextFiesta(nextHits)
       if (!runningRef.current) {
         runningRef.current = true
         setRunning(true)
@@ -558,6 +580,7 @@ export default function Cronometro({ onExit }) {
       stars: 0
     }))
     const diff = DIFFICULTIES.find((d) => d.id === difficulty) || DIFFICULTIES[1]
+    const firstFiesta = getFiestaConfig(nextPlayers.length).every
 
     setPlayers(nextPlayers)
     playersRef.current = nextPlayers
@@ -576,6 +599,8 @@ export default function Cronometro({ onExit }) {
     setFiesta(null)
     fiestaRef.current = null
     setFiestaColorIndex(0)
+    setNextFiestaHit(firstFiesta)
+    nextFiestaHitRef.current = firstFiesta
     setSetupOpen(false)
   }
 
@@ -620,6 +645,9 @@ export default function Cronometro({ onExit }) {
     turnHitsRef.current = 0
     setFiesta(null)
     fiestaRef.current = null
+    const first = getFiestaConfig(playersRef.current.length || playerCount).every
+    setNextFiestaHit(first)
+    nextFiestaHitRef.current = first
   }
 
   const resetMatch = () => {
@@ -637,6 +665,9 @@ export default function Cronometro({ onExit }) {
     turnHitsRef.current = 0
     setFiesta(null)
     fiestaRef.current = null
+    const first = getFiestaConfig(playersRef.current.length || playerCount).every
+    setNextFiestaHit(first)
+    nextFiestaHitRef.current = first
   }
 
   const exitMatch = () => {
@@ -710,38 +741,29 @@ export default function Cronometro({ onExit }) {
           >
             <motion.div
               className="absolute inset-0"
-              animate={{ backgroundColor: fiesta.phase === 'party' ? [FIESTA_COLORS[0], FIESTA_COLORS[1], FIESTA_COLORS[2], FIESTA_COLORS[3], FIESTA_COLORS[4], FIESTA_COLORS[5], FIESTA_COLORS[0]] : '#111827' }}
-              transition={{ duration: fiesta.phase === 'party' ? 2.4 : 0.3, repeat: fiesta.phase === 'party' ? Infinity : 0, ease: 'linear' }}
-              style={{ backgroundColor: fiesta.phase === 'party' ? fiestaBg : '#111827' }}
+              animate={{ backgroundColor: [FIESTA_COLORS[0], FIESTA_COLORS[1], FIESTA_COLORS[2], FIESTA_COLORS[3], FIESTA_COLORS[4], FIESTA_COLORS[5], FIESTA_COLORS[0]] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
+              style={{ backgroundColor: fiestaBg }}
             />
             <div className="relative z-10 w-full max-w-md text-center text-white">
-              {fiesta.phase === 'party' ? (
-                <>
-                  <motion.div
-                    className="text-6xl sm:text-7xl mb-3"
-                    animate={{ rotate: [0, -10, 10, -10, 0], scale: [1, 1.1, 1] }}
-                    transition={{ duration: 0.8, repeat: Infinity }}
-                  >
-                    🎉
-                  </motion.div>
-                  <h2 className="font-outfit text-5xl sm:text-6xl font-black tracking-tight drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
-                    ¡FIESTA!
-                  </h2>
-                  <p className="mt-3 text-white/90 font-semibold">Bailen, cambien de lugar o hagan un reto</p>
-                  <div className="mt-6 font-outfit text-8xl sm:text-9xl font-black tabular-nums drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
-                    {fiesta.secondsLeft}
-                  </div>
-                  <p className="mt-4 text-sm text-white/85">La fiesta termina y vuelve el juego automáticamente</p>
-                </>
-              ) : (
-                <>
-                  <div className="text-5xl mb-3">⏳</div>
-                  <h2 className="font-outfit text-4xl sm:text-5xl font-black tracking-tight">Preparados...</h2>
-                  <p className="mt-3 text-white/80 font-semibold">La ronda continúa en</p>
-                  <div className="mt-6 font-outfit text-8xl font-black tabular-nums">{fiesta.secondsLeft}</div>
-                  <p className="mt-4 text-sm text-white/75">Volviendo al contador de {currentDifficulty.turn} segundos</p>
-                </>
-              )}
+              <motion.div
+                className="text-6xl sm:text-7xl mb-3"
+                animate={{ rotate: [0, -10, 10, -10, 0], scale: [1, 1.1, 1] }}
+                transition={{ duration: 0.8, repeat: Infinity }}
+              >
+                🎉
+              </motion.div>
+              <h2 className="font-outfit text-5xl sm:text-6xl font-black tracking-tight drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
+                ¡FIESTA!
+              </h2>
+              <p className="mt-3 text-white/90 font-semibold">Le toca a</p>
+              <div className="mt-2 font-outfit text-4xl sm:text-5xl font-black drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
+                {players[fiesta.playerIndex]?.name ?? 'Jugador'}
+              </div>
+              <div className="mt-6 font-outfit text-8xl sm:text-9xl font-black tabular-nums drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
+                {fiesta.secondsLeft}
+              </div>
+              <p className="mt-4 text-sm text-white/85">Pasa por todos (2s cada uno) y vuelve el juego</p>
             </div>
           </motion.div>
         )}
@@ -765,7 +787,7 @@ export default function Cronometro({ onExit }) {
               {currentDifficulty.label}
             </span>
             <span className="rounded-full bg-white border border-black/10 px-3 py-2 text-[11px] font-bold text-[#0e0e10]/60">
-              Fiesta: cada {fiestaConfig.every} toques
+              Fiesta: en {Math.max(0, nextFiestaHit - turnHits)} toques
             </span>
           </div>
           <div className="flex items-center gap-2">
