@@ -11,6 +11,7 @@ const DIFFICULTIES = [
   { id: 'dificil', label: 'Difícil', accent: '#E60012', turn: 10, round: 90 }
 ]
 const RELAMPAGO_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7', '#FF6A00']
+const DICE_COLORS = ['#E60012', '#0038FF', '#FFCC00', '#00B140']
 
 const getRelampagoConfig = (playerCount) => {
   if (playerCount <= 4) return { every: 15, duration: 20 }
@@ -278,6 +279,7 @@ function PlayerCard({
 }
 
 export default function Cronometro({ onExit }) {
+  const [phase, setPhase] = useState('setup') // setup | category | reveal | countdown | playing
   const [players, setPlayers] = useState([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [turn, setTurn] = useState(15)
@@ -291,6 +293,15 @@ export default function Cronometro({ onExit }) {
   const [playerCount, setPlayerCount] = useState(4)
   const [setupNames, setSetupNames] = useState(() => Array(MAX_PLAYERS).fill(''))
   const [difficulty, setDifficulty] = useState('normal')
+
+  // flujo categoría / dado
+  const [diceValue, setDiceValue] = useState(1)
+  const [diceColor, setDiceColor] = useState('#0038FF')
+  const [isRolling, setIsRolling] = useState(false)
+  const [rolledNumber, setRolledNumber] = useState(null)
+  const [preStartCount, setPreStartCount] = useState(5)
+  const [startMessageCount, setStartMessageCount] = useState(3)
+  const diceIntervalRef = useRef(null)
 
   // modo relámpago
   const [turnHits, setTurnHits] = useState(0)
@@ -335,8 +346,43 @@ export default function Cronometro({ onExit }) {
   useEffect(() => {
     return () => {
       try { audioContextRef.current?.close?.() } catch { /* no-op */ }
+      if (diceIntervalRef.current) clearInterval(diceIntervalRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    if (phase !== 'reveal') return
+    setPreStartCount(5)
+    const id = setInterval(() => {
+      setPreStartCount((prev) => {
+        if (prev <= 1) {
+          clearInterval(id)
+          setPhase('countdown')
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [phase])
+
+  useEffect(() => {
+    if (phase !== 'countdown') return
+    setStartMessageCount(3)
+    const id = setInterval(() => {
+      setStartMessageCount((prev) => {
+        if (prev <= 1) {
+          clearInterval(id)
+          setPhase('playing')
+          setRunning(true)
+          runningRef.current = true
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [phase])
 
   const playBeep = useCallback(async () => {
     try {
@@ -386,7 +432,7 @@ export default function Cronometro({ onExit }) {
   }, [])
 
   useEffect(() => {
-    if (!running) return
+    if (!running || phase !== 'playing') return
 
     const id = setInterval(() => {
       // Relámpago mode: turno relámpago para CADA jugador (duración según cantidad)
@@ -432,6 +478,8 @@ export default function Cronometro({ onExit }) {
         if (nextRound === 0) {
           runningRef.current = false
           setRunning(false)
+          relampagoRef.current = null
+          setRelampago(null)
           void playBeep()
           setShowFinishedModal(true)
           return
@@ -476,7 +524,7 @@ export default function Cronometro({ onExit }) {
     }, 1000)
 
     return () => clearInterval(id)
-  }, [running, playBeep, startRelampago, scheduleNextRelampago, currentDifficulty.turn])
+  }, [running, phase, playBeep, startRelampago, scheduleNextRelampago, currentDifficulty.turn])
 
   const startTimer = () => {
     if (runningRef.current) return
@@ -557,6 +605,27 @@ export default function Cronometro({ onExit }) {
     setSetupNames((prev) => prev.map((name, i) => (i === index ? value : name)))
   }
 
+  const rollDice = () => {
+    if (isRolling || phase !== 'category') return
+    setIsRolling(true)
+    let count = 0
+    diceIntervalRef.current = setInterval(() => {
+      const next = Math.floor(Math.random() * 6) + 1
+      setDiceValue(next)
+      count += 1
+      if (count > 10) {
+        clearInterval(diceIntervalRef.current)
+        diceIntervalRef.current = null
+        const finalValue = Math.floor(Math.random() * 6) + 1
+        setDiceValue(finalValue)
+        setRolledNumber(finalValue)
+        setDiceColor(DICE_COLORS[Math.floor(Math.random() * DICE_COLORS.length)])
+        setIsRolling(false)
+        setPhase('reveal')
+      }
+    }, 100)
+  }
+
   const startMatch = () => {
     if (!canStart) return
     const nextPlayers = setupNames.slice(0, playerCount).map((name) => ({
@@ -587,7 +656,10 @@ export default function Cronometro({ onExit }) {
     setRelampagoColorIndex(0)
     setNextRelampagoHit(firstRelampago)
     nextRelampagoHitRef.current = firstRelampago
+    setRolledNumber(null)
+    setDiceValue(1)
     setSetupOpen(false)
+    setPhase('category')
   }
 
   const addPlayer = () => {
@@ -665,6 +737,32 @@ export default function Cronometro({ onExit }) {
     nextRelampagoHitRef.current = first
   }
 
+  const changeCategory = () => {
+    pauseTimer()
+    turnRef.current = currentDifficulty.turn
+    roundRef.current = currentDifficulty.round
+    setTurn(currentDifficulty.turn)
+    setRound(currentDifficulty.round)
+    setShowFinishedModal(false)
+    setTurnHits(0)
+    turnHitsRef.current = 0
+    setRelampago(null)
+    relampagoRef.current = null
+    const cfg = getRelampagoConfig(playersRef.current.length || playerCount)
+    relampagoConfigRef.current = cfg
+    const first = cfg.every
+    setNextRelampagoHit(first)
+    nextRelampagoHitRef.current = first
+    setRolledNumber(null)
+    setDiceValue(1)
+    setIsRolling(false)
+    if (diceIntervalRef.current) {
+      clearInterval(diceIntervalRef.current)
+      diceIntervalRef.current = null
+    }
+    setPhase('category')
+  }
+
   const resetMatch = () => {
     pauseTimer()
     setPlayers((prev) => prev.map((player) => ({ ...player, letters: 0 })))
@@ -712,22 +810,34 @@ export default function Cronometro({ onExit }) {
   const relampagoConfig = getRelampagoConfig(players.length || playerCount)
   const relampagoBg = RELAMPAGO_COLORS[relampagoColorIndex % RELAMPAGO_COLORS.length]
 
-  if (!hasMatch) {
+  const dicePatterns = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
+  }
+  const diceDots = new Set(dicePatterns[diceValue] || [4])
+
+  const setupModal = setupOpen ? (
+    <SetupMenu
+      playerCount={playerCount}
+      names={setupNames}
+      difficulty={difficulty}
+      canStart={canStart}
+      onChangeCount={changePlayerCount}
+      onChangeName={changeSetupName}
+      onSelectDifficulty={setDifficulty}
+      onStart={startMatch}
+      onCancel={hasMatch ? closeSetup : (onExit || closeSetup)}
+    />
+  ) : null
+
+  if (!hasMatch || phase === 'setup') {
     return (
       <>
-        {setupOpen && (
-          <SetupMenu
-            playerCount={playerCount}
-            names={setupNames}
-            difficulty={difficulty}
-            canStart={canStart}
-            onChangeCount={changePlayerCount}
-            onChangeName={changeSetupName}
-            onSelectDifficulty={setDifficulty}
-            onStart={startMatch}
-            onCancel={onExit || closeSetup}
-          />
-        )}
+        {setupModal}
         {!setupOpen && (
           <div className="w-full max-w-md mx-auto text-center bg-white border border-black/10 rounded-2xl p-6 shadow-sm">
             <p className="font-outfit text-xl font-black mb-2">Partida no configurada</p>
@@ -739,21 +849,89 @@ export default function Cronometro({ onExit }) {
     )
   }
 
+  if (phase === 'category') {
+    return (
+      <>
+        {setupModal}
+        <div className="w-full max-w-xl mx-auto text-center py-6 sm:py-10">
+          <p className="text-[#0e0e10]/50 text-xs sm:text-sm font-black uppercase tracking-[0.18em] mb-2">EY VOS</p>
+          <h2 className="font-outfit text-3xl sm:text-4xl font-black text-[#0e0e10] mb-2">Selección de categoría</h2>
+          <p className="text-[#0e0e10]/60 text-sm sm:text-base mb-8">Tocá el dado para girarlo y definir la categoría.</p>
+
+          <button
+            type="button"
+            onClick={rollDice}
+            disabled={isRolling}
+            className="mx-auto block"
+            aria-label={`Girar dado. Valor actual ${diceValue}`}
+          >
+            <motion.div
+              animate={isRolling ? { rotate: [0, 12, -12, 8, -8, 0], scale: [1, 1.04, 1] } : { rotate: 0, scale: 1 }}
+              transition={{ duration: 0.45, repeat: isRolling ? Infinity : 0 }}
+              className="w-[62vw] h-[62vw] max-w-[260px] max-h-[260px] sm:w-64 sm:h-64 bg-gradient-to-br from-white to-gray-100 rounded-3xl border border-black/10 shadow-xl flex items-center justify-center"
+            >
+              <div className="grid grid-cols-3 grid-rows-3 w-full h-full p-7 sm:p-8">
+                {[...Array(9)].map((_, i) => (
+                  <div key={i} className="flex items-center justify-center">
+                    {diceDots.has(i) && <div className="w-6 h-6 sm:w-7 sm:h-7 bg-[#0e0e10] rounded-full" />}
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </button>
+
+          <div className="mt-6 font-outfit text-lg font-black text-[#0038FF]">
+            {isRolling ? 'Girando...' : 'Tocá para girar'}
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  if (phase === 'reveal') {
+    return (
+      <div className="w-full max-w-xl mx-auto text-center py-8 sm:py-12">
+        <p className="text-[#0e0e10]/50 text-xs sm:text-sm font-black uppercase tracking-[0.18em] mb-3">Categoría seleccionada</p>
+        <p className="text-[#0e0e10]/60 text-sm sm:text-base mb-4">Salió este número</p>
+        <motion.div
+          key={rolledNumber}
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="font-outfit font-black leading-none text-[clamp(7rem,30vw,11rem)]"
+          style={{ color: diceColor }}
+        >
+          {rolledNumber ?? diceValue}
+        </motion.div>
+        <div className="mt-8 rounded-2xl bg-white border border-black/10 shadow-sm px-6 py-5 inline-block">
+          <p className="text-sm text-[#0e0e10]/60 font-semibold">La ronda arranca en</p>
+          <div className="font-outfit text-5xl sm:text-6xl font-black text-[#0038FF] tabular-nums mt-1">{preStartCount}</div>
+          <p className="text-xs text-[#0e0e10]/45 mt-1">segundos</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (phase === 'countdown') {
+    return (
+      <div className="w-full max-w-xl mx-auto text-center py-10 sm:py-16">
+        <p className="text-[#0e0e10]/55 text-sm sm:text-base font-semibold mb-3">Preparate...</p>
+        <h2 className="font-outfit text-3xl sm:text-5xl font-black text-[#0e0e10] mb-6">Inicia en {startMessageCount} segundos</h2>
+        <motion.div
+          key={startMessageCount}
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="font-outfit font-black leading-none text-[clamp(7rem,30vw,11rem)] text-[#0038FF] tabular-nums"
+        >
+          {startMessageCount}
+        </motion.div>
+        <p className="mt-6 text-sm text-[#0e0e10]/50">La ronda va a empezar automáticamente.</p>
+      </div>
+    )
+  }
+
   return (
     <>
-      {setupOpen && (
-        <SetupMenu
-          playerCount={playerCount}
-          names={setupNames}
-          difficulty={difficulty}
-          canStart={canStart}
-          onChangeCount={changePlayerCount}
-          onChangeName={changeSetupName}
-          onSelectDifficulty={setDifficulty}
-          onStart={startMatch}
-          onCancel={closeSetup}
-        />
-      )}
+      {setupModal}
 
       <AnimatePresence>
         {relampago && (
@@ -960,7 +1138,7 @@ export default function Cronometro({ onExit }) {
               exit={{ opacity: 0 }}
               role="dialog"
               aria-modal="true"
-              aria-label="Fin de la ronda"
+              aria-label="Tiempo terminado"
             >
               <motion.div
                 className="w-full max-w-sm rounded-2xl sm:rounded-3xl border border-black/10 bg-white p-6 sm:p-8 text-center shadow-2xl"
@@ -974,28 +1152,28 @@ export default function Cronometro({ onExit }) {
                   style={{ background: 'linear-gradient(135deg, #E60012, #0038FF)' }}
                   aria-hidden="true"
                 >
-                  🏁
+                  ⏱️
                 </div>
                 <h2 className="font-outfit text-xl sm:text-2xl font-black text-[#0e0e10] mb-2 sm:mb-3">
-                  Fin de la Ronda
+                  Se terminó el tiempo
                 </h2>
                 <p className="mb-4 sm:mb-6 text-xs sm:text-sm text-[#0e0e10]/60">
-                  El tiempo global terminó.
+                  ¿Querés cambiar de categoría o finalizar la partida?
                 </p>
                 <div className="flex gap-2 sm:gap-3">
                   <button
                     type="button"
-                    onClick={finishRound}
+                    onClick={changeCategory}
                     className="flex-1 rounded-xl bg-[#0038FF] py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white"
                   >
-                    Reiniciar
+                    Cambiar categoría
                   </button>
                   <button
                     type="button"
                     onClick={exitMatch}
                     className="flex-1 rounded-xl border border-black/10 bg-white py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-[#0e0e10]"
                   >
-                    Salir
+                    Finalizar partida
                   </button>
                 </div>
               </motion.div>
