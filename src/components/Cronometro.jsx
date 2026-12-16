@@ -564,7 +564,7 @@ export default function Cronometro({ onExit }) {
       letters: 0
     }))
     const diff = DIFFICULTIES.find((d) => d.id === difficulty) || DIFFICULTIES[1]
-    const firstRelámpago = getRelampagoConfig(nextPlayers.length).every
+    const firstRelampago = getRelampagoConfig(nextPlayers.length).every
 
     setPlayers(nextPlayers)
     playersRef.current = nextPlayers
@@ -577,13 +577,15 @@ export default function Cronometro({ onExit }) {
     setRunning(false)
     runningRef.current = false
     setShowFinishedModal(false)
+    winnerRef.current = null
+    setWinnerId(null)
     setTurnHits(0)
     turnHitsRef.current = 0
     setRelampago(null)
     relampagoRef.current = null
     setRelampagoColorIndex(0)
-    setNextRelampagoHit(firstRelámpago)
-    nextRelampagoHitRef.current = firstRelámpago
+    setNextRelampagoHit(firstRelampago)
+    nextRelampagoHitRef.current = firstRelampago
     setSetupOpen(false)
   }
 
