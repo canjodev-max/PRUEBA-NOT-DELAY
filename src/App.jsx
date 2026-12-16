@@ -58,6 +58,7 @@ function App() {
         setSelectedFunction(null)
         setSelectedGame(null)
         setScreen('library')
+        try { window.history.replaceState({ screen: 'library', selectedGame: null, selectedFunction: null }, '', '#library') } catch { /* no-op */ }
         return
       }
       ignoreNextPushRef.current = true

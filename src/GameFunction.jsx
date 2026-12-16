@@ -33,7 +33,6 @@ function GameFunction({ game, functionData, onBack }) {
               <span className="text-lg sm:text-xl" aria-hidden="true">←</span>
               Salir
             </motion.button>
-            <div id="game-header-controls" className="flex items-center gap-2" />
           </div>
           <div className="font-outfit text-[#0e0e10]/60 text-sm sm:text-base font-bold truncate">
             {game?.name} · {functionData?.name}

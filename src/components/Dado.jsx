@@ -19,12 +19,12 @@ export default function Dado() {
     setIsRolling(true)
     let count = 0
     intervalRef.current = setInterval(() => {
-      setValue(Math.floor(Math.random() * 6) + 1)
+      const next = Math.floor(Math.random() * 6) + 1
+      setValue(next)
       count += 1
       if (count > 10) {
         clearInterval(intervalRef.current)
         intervalRef.current = null
-        setValue(Math.floor(Math.random() * 6) + 1)
         setColor(RESULT_COLORS[Math.floor(Math.random() * RESULT_COLORS.length)])
         setIsRolling(false)
       }

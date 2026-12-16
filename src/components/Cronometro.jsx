@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 
 const MIN_PLAYERS = 2
@@ -11,9 +10,9 @@ const DIFFICULTIES = [
   { id: 'normal', label: 'Normal', accent: '#0038FF', turn: 15, round: 120 },
   { id: 'dificil', label: 'Difícil', accent: '#E60012', turn: 10, round: 90 }
 ]
-const FIESTA_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7', '#FF6A00']
+const RELAMPAGO_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7', '#FF6A00']
 
-const getFiestaConfig = (playerCount) => {
+const getRelampagoConfig = (playerCount) => {
   if (playerCount <= 4) return { every: 15, duration: 20 }
   return { every: 25, duration: 15 }
 }
@@ -27,19 +26,19 @@ const createId = () => {
 
 const fmt = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 
-function Star({ filled }) {
+const EY_LETTERS = ['E', 'Y', '!']
+
+function EySlot({ letter, filled, accent }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
-      fill={filled ? '#FFCC00' : 'none'}
-      stroke={filled ? '#FFCC00' : '#C7C7CE'}
-      strokeWidth="1.8"
-      strokeLinejoin="round"
+    <span
+      className={`inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-md border text-xs sm:text-sm font-black leading-none transition-colors ${
+        filled ? 'text-white border-transparent shadow-sm' : 'text-[#0e0e10]/25 border-black/10 bg-black/[0.02]'
+      }`}
+      style={filled ? { backgroundColor: accent } : undefined}
       aria-hidden="true"
     >
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
+      {letter}
+    </span>
   )
 }
 
@@ -217,66 +216,55 @@ function PlayerCard({
   player,
   accent,
   active,
-  editing,
-  draftName,
-  onStartEdit,
-  onChangeName,
-  onCommitName,
-  onCancelName,
-  onSetStars
+  onAddLetter,
+  winner
 }) {
+  const lastTapRef = useRef(0)
+  const lettersCount = player.letters ?? 0
+
+  const handleTap = () => {
+    if (winner) return
+    const now = Date.now()
+    if (now - lastTapRef.current < 320) {
+      onAddLetter()
+      lastTapRef.current = 0
+      return
+    }
+    lastTapRef.current = now
+  }
+
   return (
-    <div
-      className={`relative flex-1 min-w-[96px] max-w-[148px] rounded-2xl bg-white px-2.5 pt-3 pb-4 text-center transition-all ${
-        active
-          ? 'border-2 border-[#0038FF] shadow-[0_0_0_4px_rgba(0,56,255,0.10)]'
-          : 'border border-black/10 shadow-sm'
+    <button
+      type="button"
+      onClick={handleTap}
+      className={`relative flex-1 min-w-[96px] max-w-[148px] rounded-2xl bg-white px-2.5 pt-3 pb-4 text-center transition-all select-none ${
+        winner
+          ? 'border-2 border-[#00B140] shadow-[0_0_0_4px_rgba(0,177,64,0.10)]'
+          : active
+            ? 'border-2 border-[#0038FF] shadow-[0_0_0_4px_rgba(0,56,255,0.10)]'
+            : 'border border-black/10 shadow-sm'
       }`}
+      aria-label={`${player.name}. ${lettersCount} de 3 letras de EY!. ${winner ? 'Ganador.' : 'Tocá dos veces para agregar una letra.'}`}
+      title={winner ? 'Ganador' : 'Tocá 2 veces para agregar una letra'}
     >
-      {active && (
+      {active && !winner && (
         <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-[#0038FF] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white">
           Turno
         </span>
       )}
-
-      {editing ? (
-        <input
-          autoFocus
-          value={draftName}
-          onChange={(e) => onChangeName(e.target.value)}
-          onBlur={onCommitName}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') onCommitName()
-            if (e.key === 'Escape') onCancelName()
-          }}
-          maxLength={18}
-          aria-label={`Nombre de ${player.name}`}
-          className="w-full rounded-lg border border-[#0038FF]/30 bg-[#0038FF]/5 px-2 py-1 text-center text-sm font-bold text-[#0e0e10] outline-none"
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={onStartEdit}
-          className="w-full truncate text-sm sm:text-base font-bold text-[#0e0e10]"
-          title="Toca para editar el nombre"
-          aria-label={`Editar nombre de ${player.name}`}
-        >
-          {player.name}
-        </button>
+      {winner && (
+        <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-[#00B140] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white">
+          Ganador
+        </span>
       )}
 
-      <div className="mt-2 flex items-center justify-center gap-1">
-        {[1, 2, 3].map((star) => (
-          <button
-            key={star}
-            type="button"
-            onClick={() => onSetStars(star)}
-            className="p-0.5 transition-transform active:scale-125"
-            aria-label={`${star} ${star === 1 ? 'estrella' : 'estrellas'} para ${player.name}`}
-            aria-pressed={player.stars >= star}
-          >
-            <Star filled={star <= player.stars} />
-          </button>
+      <div className="w-full truncate text-sm sm:text-base font-bold text-[#0e0e10]">
+        {player.name}
+      </div>
+
+      <div className="mt-2 flex items-center justify-center gap-1.5" aria-hidden="true">
+        {EY_LETTERS.map((letter, i) => (
+          <EySlot key={letter + i} letter={letter} filled={i < lettersCount} accent={accent} />
         ))}
       </div>
 
@@ -285,7 +273,7 @@ function PlayerCard({
         className="absolute bottom-1.5 left-3 right-3 h-1 rounded-full"
         style={{ backgroundColor: accent }}
       />
-    </div>
+    </button>
   )
 }
 
@@ -296,19 +284,19 @@ export default function Cronometro({ onExit }) {
   const [round, setRound] = useState(120)
   const [running, setRunning] = useState(false)
   const [showFinishedModal, setShowFinishedModal] = useState(false)
+  const [winnerId, setWinnerId] = useState(null)
+  const winnerRef = useRef(null)
   const [audioError, setAudioError] = useState(false)
-  const [editingId, setEditingId] = useState(null)
-  const [draftName, setDraftName] = useState('')
   const [setupOpen, setSetupOpen] = useState(true)
   const [playerCount, setPlayerCount] = useState(4)
   const [setupNames, setSetupNames] = useState(() => Array(MAX_PLAYERS).fill(''))
   const [difficulty, setDifficulty] = useState('normal')
 
-  // fiesta
+  // modo relámpago
   const [turnHits, setTurnHits] = useState(0)
-  const [fiesta, setFiesta] = useState(null) // { playerIndex, secondsLeft, duration, stepsLeft }
-  const [fiestaColorIndex, setFiestaColorIndex] = useState(0)
-  const [nextFiestaHit, setNextFiestaHit] = useState(15)
+  const [relampago, setRelampago] = useState(null) // { playerIndex, secondsLeft, duration, stepsLeft }
+  const [relampagoColorIndex, setRelampagoColorIndex] = useState(0)
+  const [nextRelampagoHit, setNextRelampagoHit] = useState(15)
 
   const currentDifficulty = DIFFICULTIES.find((option) => option.id === difficulty) ?? DIFFICULTIES[1]
   const canStart = Array.from({ length: playerCount }).every((_, index) => setupNames[index]?.trim())
@@ -319,26 +307,27 @@ export default function Cronometro({ onExit }) {
   const turnRef = useRef(turn)
   const roundRef = useRef(round)
   const runningRef = useRef(running)
-  const fiestaRef = useRef(fiesta)
+  const relampagoRef = useRef(relampago)
   const turnHitsRef = useRef(turnHits)
-  const fiestaConfigRef = useRef(getFiestaConfig(playerCount))
-  const nextFiestaHitRef = useRef(15)
+  const relampagoConfigRef = useRef(getRelampagoConfig(playerCount))
+  const nextRelampagoHitRef = useRef(15)
 
   useEffect(() => { playersRef.current = players }, [players])
   useEffect(() => { activeRef.current = activeIndex }, [activeIndex])
   useEffect(() => { turnRef.current = turn }, [turn])
   useEffect(() => { roundRef.current = round }, [round])
   useEffect(() => { runningRef.current = running }, [running])
-  useEffect(() => { fiestaRef.current = fiesta }, [fiesta])
+  useEffect(() => { relampagoRef.current = relampago }, [relampago])
   useEffect(() => { turnHitsRef.current = turnHits }, [turnHits])
-  useEffect(() => { fiestaConfigRef.current = getFiestaConfig(players.length || playerCount) }, [players.length, playerCount])
-  useEffect(() => { nextFiestaHitRef.current = nextFiestaHit }, [nextFiestaHit])
+  useEffect(() => { relampagoConfigRef.current = getRelampagoConfig(players.length || playerCount) }, [players.length, playerCount])
+  useEffect(() => { nextRelampagoHitRef.current = nextRelampagoHit }, [nextRelampagoHit])
+  useEffect(() => { winnerRef.current = winnerId }, [winnerId])
   useEffect(() => {
-    // keep next fiesta target in sync when setup count changes before starting
+    // keep next relampago target in sync when setup count changes before starting
     if (players.length === 0) {
-      const first = getFiestaConfig(playerCount).every
-      nextFiestaHitRef.current = first
-      setNextFiestaHit(first)
+      const first = getRelampagoConfig(playerCount).every
+      nextRelampagoHitRef.current = first
+      setNextRelampagoHit(first)
     }
   }, [playerCount, players.length])
 
@@ -374,41 +363,44 @@ export default function Cronometro({ onExit }) {
     }
   }, [])
 
-  const scheduleNextFiesta = useCallback((baseHits) => {
-    const nextTarget = baseHits + randomBetween(20, 30)
-    nextFiestaHitRef.current = nextTarget
-    setNextFiestaHit(nextTarget)
-  }, [])
+  const scheduleNextRelampago = useCallback((baseHits, playerCountValue = playersRef.current.length || playerCount) => {
+    const range = getRelampagoConfig(playerCountValue).every
+    const min = Math.max(8, range - 5)
+    const max = range + 5
+    const nextTarget = baseHits + randomBetween(min, max)
+    nextRelampagoHitRef.current = nextTarget
+    setNextRelampagoHit(nextTarget)
+  }, [playerCount])
 
-  const startFiesta = useCallback(() => {
+  const startRelampago = useCallback(() => {
     const total = playersRef.current.length || 1
     const startIndex = activeRef.current % total
-    const cfg = fiestaConfigRef.current
+    const cfg = relampagoConfigRef.current
     const next = { playerIndex: startIndex, secondsLeft: cfg.duration, duration: cfg.duration, stepsLeft: total }
-    fiestaRef.current = next
-    setFiesta(next)
+    relampagoRef.current = next
+    setRelampago(next)
     setActiveIndex(startIndex)
     activeRef.current = startIndex
-    setFiestaColorIndex((i) => (i + 1) % FIESTA_COLORS.length)
+    setRelampagoColorIndex((i) => (i + 1) % RELAMPAGO_COLORS.length)
   }, [])
 
   useEffect(() => {
     if (!running) return
 
     const id = setInterval(() => {
-      // Fiesta mode: turno de fiesta para CADA jugador (duración según cantidad)
-      if (fiestaRef.current) {
-        const f = fiestaRef.current
+      // Relámpago mode: turno relámpago para CADA jugador (duración según cantidad)
+      if (relampagoRef.current) {
+        const f = relampagoRef.current
         const nextSec = f.secondsLeft - 1
-        setFiestaColorIndex((i) => (i + 1) % FIESTA_COLORS.length)
+        setRelampagoColorIndex((i) => (i + 1) % RELAMPAGO_COLORS.length)
 
         if (nextSec <= 0) {
           const total = playersRef.current.length || 1
           const remaining = (f.stepsLeft ?? total) - 1
           if (remaining <= 0) {
-            // terminó la fiesta para todos -> volver a la normalidad
-            fiestaRef.current = null
-            setFiesta(null)
+            // terminó el modo relámpago para todos -> volver a la normalidad
+            relampagoRef.current = null
+            setRelampago(null)
             const nextIndex = (f.playerIndex + 1) % total
             activeRef.current = nextIndex
             setActiveIndex(nextIndex)
@@ -418,14 +410,14 @@ export default function Cronometro({ onExit }) {
           }
           const nextIndex = (f.playerIndex + 1) % total
           const next = { playerIndex: nextIndex, secondsLeft: f.duration, duration: f.duration, stepsLeft: remaining }
-          fiestaRef.current = next
-          setFiesta(next)
+          relampagoRef.current = next
+          setRelampago(next)
           setActiveIndex(nextIndex)
           activeRef.current = nextIndex
         } else {
           const next = { ...f, secondsLeft: nextSec }
-          fiestaRef.current = next
-          setFiesta(next)
+          relampagoRef.current = next
+          setRelampago(next)
         }
         return
       }
@@ -465,9 +457,9 @@ export default function Cronometro({ onExit }) {
           activeRef.current = nextPlayer
           setActiveIndex(nextPlayer)
 
-          if (nextHits >= nextFiestaHitRef.current) {
-            startFiesta()
-            scheduleNextFiesta(nextHits)
+          if (nextHits >= nextRelampagoHitRef.current) {
+            startRelampago()
+            scheduleNextRelampago(nextHits, playersRef.current.length)
             return
           }
 
@@ -483,11 +475,12 @@ export default function Cronometro({ onExit }) {
     }, 1000)
 
     return () => clearInterval(id)
-  }, [running, playBeep, startFiesta, scheduleNextFiesta, currentDifficulty.turn])
+  }, [running, playBeep, startRelampago, scheduleNextRelampago, currentDifficulty.turn])
 
   const startTimer = () => {
     if (runningRef.current) return
     if (playersRef.current.length === 0) return
+    if (winnerRef.current || winnerId) return
     if (roundRef.current <= 0) {
       roundRef.current = currentDifficulty.round
       setRound(currentDifficulty.round)
@@ -513,7 +506,8 @@ export default function Cronometro({ onExit }) {
 
   const passTurn = () => {
     if (!playersRef.current.length) return
-    if (fiestaRef.current) return
+    if (winnerRef.current || winnerId) return
+    if (relampagoRef.current) return
     if (roundRef.current <= 0) {
       setShowFinishedModal(true)
       return
@@ -532,9 +526,9 @@ export default function Cronometro({ onExit }) {
     turnRef.current = currentDifficulty.turn
     setTurn(currentDifficulty.turn)
 
-    if (nextHits >= nextFiestaHitRef.current) {
-      startFiesta()
-      scheduleNextFiesta(nextHits)
+    if (nextHits >= nextRelampagoHitRef.current) {
+      startRelampago()
+      scheduleNextRelampago(nextHits, playersRef.current.length)
       if (!runningRef.current) {
         runningRef.current = true
         setRunning(true)
@@ -549,21 +543,9 @@ export default function Cronometro({ onExit }) {
     }
   }
 
-  const randomRound = () => {
-    if (!playersRef.current.length) return
-    const nextPlayer = Math.floor(Math.random() * playersRef.current.length)
-    activeRef.current = nextPlayer
-    setActiveIndex(nextPlayer)
-    turnRef.current = currentDifficulty.turn
-    setTurn(currentDifficulty.turn)
-
-    if (roundRef.current <= 0) {
-      roundRef.current = currentDifficulty.round
-      setRound(currentDifficulty.round)
-    }
-
-    setShowFinishedModal(false)
-    startTimer()
+  const closeSetup = () => {
+    if (hasMatch) setSetupOpen(false)
+    else if (onExit) onExit()
   }
 
   const changePlayerCount = (delta) => {
@@ -579,10 +561,10 @@ export default function Cronometro({ onExit }) {
     const nextPlayers = setupNames.slice(0, playerCount).map((name) => ({
       id: createId(),
       name: name.trim(),
-      stars: 0
+      letters: 0
     }))
     const diff = DIFFICULTIES.find((d) => d.id === difficulty) || DIFFICULTIES[1]
-    const firstFiesta = getFiestaConfig(nextPlayers.length).every
+    const firstRelámpago = getRelampagoConfig(nextPlayers.length).every
 
     setPlayers(nextPlayers)
     playersRef.current = nextPlayers
@@ -595,14 +577,13 @@ export default function Cronometro({ onExit }) {
     setRunning(false)
     runningRef.current = false
     setShowFinishedModal(false)
-    setEditingId(null)
     setTurnHits(0)
     turnHitsRef.current = 0
-    setFiesta(null)
-    fiestaRef.current = null
-    setFiestaColorIndex(0)
-    setNextFiestaHit(firstFiesta)
-    nextFiestaHitRef.current = firstFiesta
+    setRelampago(null)
+    relampagoRef.current = null
+    setRelampagoColorIndex(0)
+    setNextRelampagoHit(firstRelámpago)
+    nextRelampagoHitRef.current = firstRelámpago
     setSetupOpen(false)
   }
 
@@ -611,15 +592,43 @@ export default function Cronometro({ onExit }) {
       if (prev.length >= MAX_PLAYERS) return prev
       const usedNames = new Set(prev.map((player) => player.name))
       const nextName = EXTRA_NAMES.find((name) => !usedNames.has(name)) ?? `Jugador ${prev.length + 1}`
-      return [...prev, { id: createId(), name: nextName, stars: 0 }]
+      const next = [...prev, { id: createId(), name: nextName, letters: 0 }]
+      playersRef.current = next
+      const cfg = getRelampagoConfig(next.length)
+      relampagoConfigRef.current = cfg
+      // si aún no se alcanzó el objetivo, mantenerlo; si quedó inválido por ajuste, recalcular al mínimo de la nueva config
+      if (nextRelampagoHitRef.current < turnHitsRef.current + 1) {
+        const nextTarget = turnHitsRef.current + cfg.every
+        nextRelampagoHitRef.current = nextTarget
+        setNextRelampagoHit(nextTarget)
+      }
+      setPlayerCount(next.length)
+      setSetupNames((names) => {
+        const copy = [...names]
+        copy[next.length - 1] = nextName
+        return copy
+      })
+      return next
     })
   }
 
-  const setStars = (id, star) => {
+  const addEyLetter = (id) => {
+    if (winnerId) return
+    let completedId = null
     setPlayers((prev) => prev.map((player) => {
       if (player.id !== id) return player
-      return { ...player, stars: player.stars === star ? star - 1 : star }
+      if ((player.letters ?? 0) >= 3) return player
+      const letters = Math.min(3, (player.letters ?? 0) + 1)
+      if (letters === 3) completedId = player.id
+      return { ...player, letters }
     }))
+    if (completedId) {
+      winnerRef.current = completedId
+      setWinnerId(completedId)
+      setShowFinishedModal(false)
+      runningRef.current = false
+      setRunning(false)
+    }
   }
 
   const startEditing = (player) => {
@@ -633,7 +642,6 @@ export default function Cronometro({ onExit }) {
     setPlayers((prev) => prev.map((player) => (
       player.id === editingId && cleanName ? { ...player, name: cleanName } : player
     )))
-    setEditingId(null)
   }
 
   const finishRound = () => {
@@ -645,31 +653,37 @@ export default function Cronometro({ onExit }) {
     setShowFinishedModal(false)
     setTurnHits(0)
     turnHitsRef.current = 0
-    setFiesta(null)
-    fiestaRef.current = null
-    const first = getFiestaConfig(playersRef.current.length || playerCount).every
-    setNextFiestaHit(first)
-    nextFiestaHitRef.current = first
+    setRelampago(null)
+    relampagoRef.current = null
+    const cfg = getRelampagoConfig(playersRef.current.length || playerCount)
+    relampagoConfigRef.current = cfg
+    const first = cfg.every
+    setNextRelampagoHit(first)
+    nextRelampagoHitRef.current = first
   }
 
   const resetMatch = () => {
     pauseTimer()
-    setPlayers((prev) => prev.map((player) => ({ ...player, stars: 0 })))
+    setPlayers((prev) => prev.map((player) => ({ ...player, letters: 0 })))
+    winnerRef.current = null
+    winnerRef.current = null
+    setWinnerId(null)
     activeRef.current = 0
     setActiveIndex(0)
     turnRef.current = currentDifficulty.turn
     roundRef.current = currentDifficulty.round
     setTurn(currentDifficulty.turn)
     setRound(currentDifficulty.round)
-    setEditingId(null)
     setShowFinishedModal(false)
     setTurnHits(0)
     turnHitsRef.current = 0
-    setFiesta(null)
-    fiestaRef.current = null
-    const first = getFiestaConfig(playersRef.current.length || playerCount).every
-    setNextFiestaHit(first)
-    nextFiestaHitRef.current = first
+    setRelampago(null)
+    relampagoRef.current = null
+    const cfg = getRelampagoConfig(playersRef.current.length || playerCount)
+    relampagoConfigRef.current = cfg
+    const first = cfg.every
+    setNextRelampagoHit(first)
+    nextRelampagoHitRef.current = first
   }
 
   const exitMatch = () => {
@@ -679,6 +693,12 @@ export default function Cronometro({ onExit }) {
 
   const openSetup = () => {
     pauseTimer()
+    if (playersRef.current.length > 0) {
+      const names = Array(MAX_PLAYERS).fill('')
+      playersRef.current.forEach((p, i) => { names[i] = p.name })
+      setSetupNames(names)
+      setPlayerCount(playersRef.current.length)
+    }
     setSetupOpen(true)
   }
 
@@ -686,39 +706,38 @@ export default function Cronometro({ onExit }) {
   const topPlayers = players.slice(0, half)
   const bottomPlayers = players.slice(half)
   const warning = turn <= 5 && turn > 0
-  const fiestaConfig = getFiestaConfig(players.length || playerCount)
-  const fiestaBg = FIESTA_COLORS[fiestaColorIndex % FIESTA_COLORS.length]
-  const headerControls = typeof document !== 'undefined' ? document.getElementById('game-header-controls') : null
+  const relampagoConfig = getRelampagoConfig(players.length || playerCount)
+  const relampagoBg = RELAMPAGO_COLORS[relampagoColorIndex % RELAMPAGO_COLORS.length]
 
-  const pauseButton = (
-    <button
-      type="button"
-      onClick={toggleTimer}
-      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full border flex items-center justify-center transition-colors shadow-sm ${
-        running
-          ? 'bg-white border-black/10 text-[#0038FF]'
-          : 'bg-[#0038FF] border-[#0038FF] text-white'
-      }`}
-      aria-label={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
-      aria-pressed={!running}
-      title={running ? 'Pausar tiempo general' : 'Reanudar tiempo general'}
-    >
-      {running ? (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <rect x="6" y="4" width="4" height="16" rx="1" />
-          <rect x="14" y="4" width="4" height="16" rx="1" />
-        </svg>
-      ) : (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <polygon points="6 4 20 12 6 20 6 4" />
-        </svg>
-      )}
-    </button>
-  )
+  if (!hasMatch) {
+    return (
+      <>
+        {setupOpen && (
+          <SetupMenu
+            playerCount={playerCount}
+            names={setupNames}
+            difficulty={difficulty}
+            canStart={canStart}
+            onChangeCount={changePlayerCount}
+            onChangeName={changeSetupName}
+            onSelectDifficulty={setDifficulty}
+            onStart={startMatch}
+            onCancel={onExit || closeSetup}
+          />
+        )}
+        {!setupOpen && (
+          <div className="w-full max-w-md mx-auto text-center bg-white border border-black/10 rounded-2xl p-6 shadow-sm">
+            <p className="font-outfit text-xl font-black mb-2">Partida no configurada</p>
+            <p className="text-sm text-[#0e0e10]/60 mb-4">Configurá jugadores y dificultad para comenzar.</p>
+            <button type="button" onClick={() => setSetupOpen(true)} className="rounded-xl bg-[#0038FF] px-5 py-3 text-sm font-black text-white">Configurar partida</button>
+          </div>
+        )}
+      </>
+    )
+  }
 
   return (
     <>
-      {headerControls ? createPortal(pauseButton, headerControls) : null}
       {setupOpen && (
         <SetupMenu
           playerCount={playerCount}
@@ -729,12 +748,12 @@ export default function Cronometro({ onExit }) {
           onChangeName={changeSetupName}
           onSelectDifficulty={setDifficulty}
           onStart={startMatch}
-          onCancel={onExit || (() => setSetupOpen(false))}
+          onCancel={closeSetup}
         />
       )}
 
       <AnimatePresence>
-        {fiesta && (
+        {relampago && (
           <motion.div
             className="fixed inset-0 z-[60] flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
@@ -743,9 +762,9 @@ export default function Cronometro({ onExit }) {
           >
             <motion.div
               className="absolute inset-0"
-              animate={{ backgroundColor: [FIESTA_COLORS[0], FIESTA_COLORS[1], FIESTA_COLORS[2], FIESTA_COLORS[3], FIESTA_COLORS[4], FIESTA_COLORS[5], FIESTA_COLORS[0]] }}
+              animate={{ backgroundColor: [RELAMPAGO_COLORS[0], RELAMPAGO_COLORS[1], RELAMPAGO_COLORS[2], RELAMPAGO_COLORS[3], RELAMPAGO_COLORS[4], RELAMPAGO_COLORS[5], RELAMPAGO_COLORS[0]] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
-              style={{ backgroundColor: fiestaBg }}
+              style={{ backgroundColor: relampagoBg }}
             />
             <div className="relative z-10 w-full max-w-md text-center text-white">
               <motion.div
@@ -756,22 +775,30 @@ export default function Cronometro({ onExit }) {
                 🎉
               </motion.div>
               <h2 className="font-outfit text-5xl sm:text-6xl font-black tracking-tight drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
-                ¡FIESTA!
+                ¡MODO RELÁMPAGO!
               </h2>
               <p className="mt-3 text-white/90 font-semibold">Le toca a</p>
               <div className="mt-2 font-outfit text-4xl sm:text-5xl font-black drop-shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
-                {players[fiesta.playerIndex]?.name ?? 'Jugador'}
+                {players[relampago.playerIndex]?.name ?? 'Jugador'}
               </div>
               <div className="mt-6 font-outfit text-8xl sm:text-9xl font-black tabular-nums drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
-                {fiesta.secondsLeft}
+                {relampago.secondsLeft}
               </div>
-              <p className="mt-4 text-sm text-white/85">Turno de fiesta para cada jugador ({fiesta.duration}s c/u). Luego vuelve el juego.</p>
+              <p className="mt-4 text-sm text-white/85">Turno relámpago para cada jugador ({relampago.duration}s c/u). Luego vuelve el juego.</p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       <div className="relative w-full max-w-2xl mx-auto select-none text-[#0e0e10]">
+        {winnerId && (
+          <div className="mb-4 rounded-2xl border border-[#00B140]/30 bg-[#00B140]/10 px-4 py-3 text-center">
+            <p className="font-outfit text-lg sm:text-xl font-black text-[#007A2F]">
+              ¡{players.find((p) => p.id === winnerId)?.name ?? 'Jugador'} completó EY! y ganó!
+            </p>
+            <p className="text-xs sm:text-sm text-[#0e0e10]/60 mt-1">Podés reiniciar la partida para jugar otra vez.</p>
+          </div>
+        )}
         {/* Reloj de ronda, dificultad y reinicio de partida */}
         <div className="flex items-center justify-between gap-2 sm:gap-3 mb-4 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
@@ -789,7 +816,7 @@ export default function Cronometro({ onExit }) {
               {currentDifficulty.label}
             </span>
             <span className="rounded-full bg-white border border-black/10 px-3 py-2 text-[11px] font-bold text-[#0e0e10]/60">
-              Fiesta: en {Math.max(0, nextFiestaHit - turnHits)} toques
+              Relámpago: en {Math.max(0, nextRelampagoHit - turnHits)} toques
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -804,7 +831,7 @@ export default function Cronometro({ onExit }) {
               type="button"
               onClick={resetMatch}
               className="rounded-full bg-white border border-black/10 shadow-sm px-4 py-2 text-xs sm:text-sm font-bold text-[#0e0e10]"
-              aria-label="Reiniciar partida y estrellas"
+              aria-label="Reiniciar partida y progreso"
             >
               Reiniciar
             </button>
@@ -821,13 +848,8 @@ export default function Cronometro({ onExit }) {
                 player={player}
                 accent={ACCENTS[index % ACCENTS.length]}
                 active={running && index === activeIndex}
-                editing={editingId === player.id}
-                draftName={draftName}
-                onStartEdit={() => startEditing(player)}
-                onChangeName={setDraftName}
-                onCommitName={commitName}
-                onCancelName={() => setEditingId(null)}
-                onSetStars={(star) => setStars(player.id, star)}
+                onAddLetter={() => addEyLetter(player.id)}
+                winner={winnerId === player.id}
               />
             )
           })}
@@ -847,27 +869,33 @@ export default function Cronometro({ onExit }) {
             {String(turn).padStart(2, '0')}
           </button>
           <p className="mt-1 text-xs sm:text-sm font-medium text-[#0e0e10]/60">
-            Toca el número para pasar al siguiente (reinicia el turno)
+            Toca el número para pasar al siguiente. Tocá 2 veces la tarjeta de un jugador para sumarle una letra de EY!
           </p>
 
           <div className="mt-2 text-[11px] sm:text-xs font-bold text-[#0e0e10]/45">
-            Toques: {turnHits} / {fiestaConfig.every}
+            Toques: {turnHits} / {relampagoConfig.every}
           </div>
 
           <button
             type="button"
-            onClick={randomRound}
-            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#0038FF] px-5 py-2 text-sm font-black text-white shadow-[0_10px_25px_-12px_rgba(0,56,255,0.9)]"
+            onClick={toggleTimer}
+            className={`mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-black text-white shadow-[0_10px_25px_-12px_rgba(0,56,255,0.9)] transition-colors ${
+              running ? 'bg-[#0e0e10]' : 'bg-[#0038FF]'
+            }`}
+            aria-label={running ? 'Pausar tiempo' : 'Reanudar tiempo'}
+            aria-pressed={running}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="4" fill="rgba(255,255,255,0.28)" />
-              <circle cx="8.5" cy="8.5" r="1.6" fill="#fff" />
-              <circle cx="15.5" cy="8.5" r="1.6" fill="#fff" />
-              <circle cx="12" cy="12" r="1.6" fill="#fff" />
-              <circle cx="8.5" cy="15.5" r="1.6" fill="#fff" />
-              <circle cx="15.5" cy="15.5" r="1.6" fill="#fff" />
-            </svg>
-            Ronda Aleatoria
+            {running ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+            )}
+            {running ? 'Pausar' : 'Reanudar'}
           </button>
 
           {audioError && (
@@ -887,13 +915,8 @@ export default function Cronometro({ onExit }) {
                 player={player}
                 accent={ACCENTS[index % ACCENTS.length]}
                 active={running && index === activeIndex}
-                editing={editingId === player.id}
-                draftName={draftName}
-                onStartEdit={() => startEditing(player)}
-                onChangeName={setDraftName}
-                onCommitName={commitName}
-                onCancelName={() => setEditingId(null)}
-                onSetStars={(star) => setStars(player.id, star)}
+                onAddLetter={() => addEyLetter(player.id)}
+                winner={winnerId === player.id}
               />
             )
           })}

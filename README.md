@@ -8,7 +8,8 @@ Not Delay es una PWA que proporciona herramientas digitales para jugar juegos de
 
 - **¡EY, VOS!**: Juego de categorías con letras
   - Dado digital (selección de categoría)
-  - Cronómetro dual (15s por turno, 2min totales)
+  - Cronómetro dual (por turno y tiempo global)
+  - Modo Relámpago (turno rápido para todos los jugadores)
   - Manual completo con reglas
 
 ## 🚀 Características
@@ -122,7 +123,7 @@ verde:   #00B140
 - Menú flotante previo para elegir **cantidad de jugadores (2-6)**, sus nombres y la **dificultad** (Fácil, Normal, Experto).
 - **15 segundos** por turno y **2 minutos** globales, con pausa y reanudación.
 - Jugadores con nombre editable, hasta **3 estrellas** y hasta **6 jugadores**.
-- **Ronda Aleatoria**: elige un jugador al azar y arranca el turno.
+- **Pausar/Reanudar**: botón de pausa dentro del cronómetro (en el lugar del antiguo botón de ronda aleatoria).
 - **Finalizar Ronda** reinicia ambos tiempos; **Reiniciar partida** también limpia las estrellas.
 - Modal de fin de ronda al agotarse el tiempo global.
 - Beep al llegar a 0 (si el dispositivo permite audio).
@@ -151,6 +152,7 @@ El workflow incluido (`.github/workflows/static.yml`) ya construye y publica `di
 ## ✅ Notas PWA
 
 - El manifest lo genera `vite-plugin-pwa` desde `vite.config.js` (no hay manifest estático duplicado).
+- Los íconos/manifest usan rutas relativas para funcionar también en deploys con `BASE_PATH` (subruta).
 - Para un offline más completo, evita depender de recursos externos o agrega caching adicional.
 
 ## 📄 Licencia

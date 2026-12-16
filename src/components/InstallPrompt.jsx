@@ -12,7 +12,12 @@ export default function InstallPrompt() {
   const [isStandalone, setIsStandalone] = useState(false)
   const [dismissed, setDismissed] = useState(() => {
     try {
-      return localStorage.getItem(DISMISS_KEY) === '1'
+      const raw = localStorage.getItem(DISMISS_KEY)
+      if (!raw) return false
+      if (raw === '1') return true
+      const ts = Number(raw)
+      if (!Number.isFinite(ts)) return false
+      return Date.now() - ts < 1000 * 60 * 60 * 24 * 14 // 14 días
     } catch {
       return false
     }
@@ -29,15 +34,24 @@ export default function InstallPrompt() {
       setDeferredPrompt(e)
       setVisible(true)
     }
+    const onInstalled = () => {
+      setVisible(false)
+      setDeferredPrompt(null)
+      setIsStandalone(true)
+    }
     window.addEventListener('beforeinstallprompt', handler)
-    return () => window.removeEventListener('beforeinstallprompt', handler)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
   }, [])
 
   const dismiss = () => {
     setVisible(false)
     setDismissed(true)
     try {
-      localStorage.setItem(DISMISS_KEY, '1')
+      localStorage.setItem(DISMISS_KEY, String(Date.now()))
     } catch {
       // no-op
     }
@@ -46,9 +60,12 @@ export default function InstallPrompt() {
   const install = async () => {
     if (!deferredPrompt) return
     setVisible(false)
-    deferredPrompt.prompt()
-    await deferredPrompt.userChoice
-    setDeferredPrompt(null)
+    try {
+      deferredPrompt.prompt()
+      await deferredPrompt.userChoice
+    } finally {
+      setDeferredPrompt(null)
+    }
   }
 
   const show = !dismissed && !isStandalone && (visible || isIOS)
