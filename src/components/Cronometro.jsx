@@ -300,6 +300,7 @@ export default function Cronometro({ onExit }) {
 
   const currentDifficulty = DIFFICULTIES.find((option) => option.id === difficulty) ?? DIFFICULTIES[1]
   const canStart = Array.from({ length: playerCount }).every((_, index) => setupNames[index]?.trim())
+  const hasMatch = players.length > 0
 
   const audioContextRef = useRef(null)
   const playersRef = useRef(players)
