@@ -1,8 +1,36 @@
-export default function ManualEyVos(){
+import { useEffect, useState } from "react";
+
+export default function ManualEyVos() {
+  const [showTop, setShowTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 400);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
   return (
     <div className="manual-content w-full text-[#0e0e10] pb-10">
       <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8">
-        
+
+        {/* VIDEO TUTORIAL */}
+        <section className="bg-white shadow-[0_18px_45px_-30px_rgba(0,0,0,0.45)] rounded-3xl p-5 sm:p-8 border border-t-4 border-rojo/30">
+          <h2 className="font-outfit text-2xl sm:text-3xl md:text-4xl font-black mb-6 text-center text-[#C40010]">📹 Video Tutorial</h2>
+          <div className="aspect-video w-full overflow-hidden rounded-2xl border border-black/10 bg-black shadow-inner">
+            <iframe
+              className="w-full h-full"
+              src="https://www.youtube.com/embed/fr6WgNT8yWo?autoplay=1&mute=1&rel=0&playsinline=1"
+              title="Tutorial Ey Vos"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          </div>
+          <p className="mt-3 text-sm text-center text-gray-500">Si el video no se reproduce solo, tocá el play.</p>
+        </section>
 
         {/* ¿DE QUÉ TRATA? */}
         <section className="bg-white shadow-[0_18px_45px_-30px_rgba(0,0,0,0.45)] rounded-3xl p-5 sm:p-8 border border-t-4 border-turquesa/30">
@@ -132,7 +160,7 @@ export default function ManualEyVos(){
         {/* REGLA REPETIR */}
         <section className="bg-white shadow-[0_18px_45px_-30px_rgba(0,0,0,0.45)] rounded-3xl p-5 sm:p-8 border border-t-4 border-turquesa/30">
           <h2 className="font-outfit text-2xl sm:text-3xl md:text-4xl font-black mb-6 text-center text-[#0038FF]">🚫 REGLA SOBRE REPETIR CATEGORÍAS</h2>
-          <p className="text-lg mb-3">Si el dado digital elige una categoría que ya salió antes, hay que tirar el dado de nuevo.</p>
+          <p className="text-lg mb-3">Si el dado digital elige una categoría que ya salió antes, sumarle +1 y continuar con la partida</p>
           <p className="text-[#C40010] font-bold text-xl text-center">No se repiten categorías.</p>
         </section>
 
@@ -148,6 +176,21 @@ export default function ManualEyVos(){
         </section>
 
       </div>
+
+      {showTop && (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Subir arriba"
+          title="Subir arriba"
+          className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#C40010] text-white shadow-[0_10px_25px_rgba(0,0,0,0.28)] border-2 border-white/80 hover:scale-105 active:scale-95 transition-transform"
+        >
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V5" />
+            <path d="m5 12 7-7 7 7" />
+          </svg>
+        </button>
+      )}
     </div>
-  )
+  );
 }
