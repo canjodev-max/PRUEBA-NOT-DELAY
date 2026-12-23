@@ -1,51 +1,52 @@
-import { useCallback, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useState } from "react";
+import "./splash.css";
 
-const BLADES = [
-  { i: 0, z: 1, className: 'blade blade--blue' },
-  { i: 1, z: 2, className: 'blade blade--green' },
-  { i: 2, z: 3, className: 'blade blade--yellow' },
-  { i: 3, z: 4, className: 'blade blade--red' },
-  { i: 4, z: 5, className: 'blade blade--white' },
-]
+const blades = ["blue", "green", "yellow", "red", "white"];
 
-export default function SplashScreen() {
-  const reduce = useReducedMotion()
-  const [hidden, setHidden] = useState(false)
-
-  const handleAnimationEnd = useCallback((e) => {
-    if (e.animationName === 'shutterFiveBlades') setHidden(true)
-  }, [])
+export default function SplashScreen({ onFinish }) {
+  const [reduce] = useState(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    // Reveal the menu behind the blades as they open again.
+    const midpoint = setTimeout(() => setClosed(true), 1750);
+    const end = setTimeout(() => onFinish(false), reduce ? 1200 : 3500);
+    return () => {
+      clearTimeout(midpoint);
+      clearTimeout(end);
+    };
+  }, [reduce, onFinish]);
 
   return (
-    <motion.div
-      className="absolute inset-0 grid place-items-center px-4 bg-black z-50 overflow-hidden"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4, ease: 'easeInOut' }}
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      style={{ background: closed ? "transparent" : "black" }}
       aria-label="Cargando Not Delay"
       role="status"
     >
-      {/* Diafragma mecánico de 5 láminas */}
       <div
-        className={`shutter-overlay ${reduce ? 'is-reduced' : 'is-active'} ${hidden ? 'is-hidden' : ''}`}
+        className={"shutter-overlay " + (reduce ? "is-reduced" : "is-active")}
         aria-hidden="true"
-        onAnimationEnd={handleAnimationEnd}
       >
-        {BLADES.map((b) => (
-          <div key={b.i} className="blade-slot" style={{ '--i': b.i, zIndex: b.z }}>
-            <div className={b.className} />
+        {blades.map((color, i) => (
+          <div
+            key={color}
+            className="blade-slot"
+            style={{ "--i": i, zIndex: i + 1 }}
+          >
+            <div className={"blade blade--" + color} />
           </div>
         ))}
-
-        {/* Logo sobre la lámina blanca */}
         <div className="shutter-logo">
           <div className="font-black leading-[0.82] tracking-tight text-4xl sm:text-5xl md:text-6xl lg:text-7xl">
             <div>not</div>
-            <div>delay<span className="text-[#E60012]">.</span></div>
+            <div>
+              delay<span className="text-[#E60012]">.</span>
+            </div>
           </div>
         </div>
       </div>
-    </motion.div>
-  )
+    </div>
+  );
 }

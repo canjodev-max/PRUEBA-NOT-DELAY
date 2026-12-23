@@ -3,13 +3,6 @@ export default function ManualEyVos(){
     <div className="manual-content w-full text-[#0e0e10] pb-10">
       <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8">
         
-        {/* Video Section */}
-        <div className="bg-white shadow-[0_18px_45px_-30px_rgba(0,0,0,0.45)] rounded-3xl p-5 sm:p-8 border border-t-4 border-amarillo/30">
-          <h2 className="font-outfit text-2xl sm:text-3xl font-black text-center mb-4 text-[#A06A00]">📹 Video Tutorial</h2>
-          <div className="aspect-video bg-black/[0.04] rounded-xl flex items-center justify-center">
-            <p className="text-black/50">Video próximamente</p>
-          </div>
-        </div>
 
         {/* ¿DE QUÉ TRATA? */}
         <section className="bg-white shadow-[0_18px_45px_-30px_rgba(0,0,0,0.45)] rounded-3xl p-5 sm:p-8 border border-t-4 border-turquesa/30">
@@ -120,9 +113,9 @@ export default function ManualEyVos(){
         <section className="bg-white shadow-[0_18px_45px_-30px_rgba(0,0,0,0.45)] rounded-3xl p-5 sm:p-8 border border-t-4 border-violeta/30">
           <h2 className="font-outfit text-2xl sm:text-3xl md:text-4xl font-black mb-6 text-center text-[#0038FF]">5️⃣ CUANDO ALGUIEN FALLA…</h2>
           <div className="bg-black/[0.035] rounded-xl p-4 sm:p-6 border border-rojo/40">
-            <p className="text-lg mb-3">→ Se corta automáticamente la categoría <span className="text-[#C40010] font-bold">ANTES de los 2 minutos</span>.</p>
-            <p className="text-lg mb-6">→ El siguiente jugador levanta una <span className="text-[#007A2F] font-bold">nueva carta de Categoría</span> y tira el dado digital otra vez.</p>
-            <p className="text-[#A06A00] font-bold text-xl text-center">💥 Cada vez que alguien falla, empieza una categoría nueva.</p>
+            <p className="text-lg mb-3">Si se agota el tiempo de un jugador, la banda roja muestra quién perdió y <strong>termina la ronda</strong>. Esto también se aplica en la ronda relámpago.</p>
+            <p className="text-lg mb-3">Si alguien pierde antes de que termine su tiempo, tocá <strong>Fin de ronda</strong>.</p>
+            <p className="text-lg">Revisen las medallas y toquen <strong>Siguiente ronda</strong> para tirar el dado. Empieza quien sigue en el orden de juego.</p>
           </div>
         </section>
 
@@ -131,7 +124,7 @@ export default function ManualEyVos(){
           <h2 className="font-outfit text-2xl sm:text-3xl md:text-4xl font-black mb-6 text-center text-[#A06A00]">⏱️ IMPORTANTE</h2>
           <div className="space-y-3 text-lg">
             <p>• Cada jugador tiene <span className="text-[#007A2F] font-bold">15 segundos</span> por turno.</p>
-            <p>• La categoría completa dura máximo <span className="text-[#0038FF] font-bold">2 minutos</span>, salvo que alguien falle y "resetea" la categoría.</p>
+            <p>• En modo normal, cada categoría dura hasta <span className="text-[#0038FF] font-bold">2 minutos</span>. Si solo se agota el tiempo de la categoría, se vuelve a tirar el dado.</p>
             <p>• Durante discusiones o dudas el tiempo de 2 minutos <span className="text-[#C40010] font-bold">sigue corriendo</span>.</p>
           </div>
         </section>

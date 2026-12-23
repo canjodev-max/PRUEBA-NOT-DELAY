@@ -1,108 +1,470 @@
-import { useState, useEffect, useRef } from 'react'
-import { AnimatePresence } from 'framer-motion'
-import SplashScreen from './SplashScreen'
-import GameLibrary from './GameLibrary'
-import GameMenu from './GameMenu'
-import GameFunction from './GameFunction'
-import AnimatedBackground from './components/AnimatedBackground'
-import InstallPrompt from './components/InstallPrompt'
+import Die, { ROLL_MS, randomFace } from "./Die";
+import useMedals from "./useMedals";
+import Players, { PlayerScore } from "./Players";
+import useScreenTransition from "./useScreenTransition";
+import SplashScreen from "./SplashScreen";
+import { useEffect, useState, useMemo } from "react";
+import Manual from "./components/ManualEyVos";
 
-function App() {
-  const [screen, setScreen] = useState('splash')
-  const [selectedGame, setSelectedGame] = useState(null)
-  const [selectedFunction, setSelectedFunction] = useState(null)
-  const ignoreNextPushRef = useRef(false)
-
-  useEffect(() => {
-    if (screen !== 'splash') return
-    const t = setTimeout(() => setScreen('library'), 3500)
-    return () => clearTimeout(t)
-  }, [screen])
-
-  // Initial history state
-  useEffect(() => {
-    try {
-      const baseState = { screen: 'splash', selectedGame: null, selectedFunction: null }
-      window.history.replaceState(baseState, '', '#splash')
-    } catch {
-      // no-op
-    }
-  }, [])
-
-  // Push history when navigating forward in-app (not on popstate restores)
-  useEffect(() => {
-    if (ignoreNextPushRef.current) {
-      ignoreNextPushRef.current = false
-      return
-    }
-    // Avoid pushing while on initial splash render after replaceState? We allow it once splash->library happens.
-    try {
-      const state = { screen, selectedGame, selectedFunction }
-      const hash = `#${screen}`
-      // Use push for forward navigation states after initial replace
-      // Skip duplicate push when state is identical to current history.state
-      const current = window.history.state
-      const same = current && current.screen === state.screen && (current.selectedGame?.id ?? null) === (state.selectedGame?.id ?? null) && (current.selectedFunction?.id ?? null) === (state.selectedFunction?.id ?? null)
-      if (!same) window.history.pushState(state, '', hash)
-    } catch {
-      // no-op
-    }
-  }, [screen, selectedGame, selectedFunction])
-
-  // Handle browser/device back button
-  useEffect(() => {
-    const onPopState = (e) => {
-      const st = e.state
-      if (!st || !st.screen) {
-        ignoreNextPushRef.current = true
-        setSelectedFunction(null)
-        setSelectedGame(null)
-        setScreen('library')
-        try { window.history.replaceState({ screen: 'library', selectedGame: null, selectedFunction: null }, '', '#library') } catch { /* no-op */ }
-        return
-      }
-      ignoreNextPushRef.current = true
-      setSelectedGame(st.selectedGame ?? null)
-      setSelectedFunction(st.selectedFunction ?? null)
-      setScreen(st.screen)
-    }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [])
-
-  const onSelectGame = (g) => { setSelectedGame(g); setSelectedFunction(null); setScreen('menu') }
-  const onSelectFunction = (f) => { setSelectedFunction(f); setScreen('function') }
-  const onBack = () => {
-    // Use browser history so back stack stays consistent
-    try {
-      if (window.history.state && window.history.state.screen && window.history.state.screen !== 'library') {
-        window.history.back()
-        return
-      }
-    } catch {
-      // fallback below
-    }
-    setSelectedFunction(null)
-    setSelectedGame(null)
-    setScreen('library')
-  }
-
+import title from "./ey-vos.svg?raw";
+import publisher from "./not-delay.svg?raw";
+const svgUrl = (data) =>
+  "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data);
+const gameTitle = svgUrl(title);
+const publisherMark = svgUrl(publisher);
+const levels = [
+  ["Fácil", 20, 120],
+  ["Normal", 15, 120],
+  ["Difícil", 10, 90],
+];
+const random = (n) => Math.floor(Math.random() * n);
+const clock = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function Announcement({ kind, name }) {
+  const lost = kind === "lost";
   return (
-    <div className="relative min-h-screen">
-      <AnimatedBackground />
-      <InstallPrompt />
-      <AnimatePresence mode="wait">
-        {screen === 'splash' && <SplashScreen key="splash" />}
-        {screen === 'library' && <GameLibrary key="lib" onSelect={onSelectGame} />}
-        {screen === 'menu' && selectedGame && (
-          <GameMenu key="menu" game={selectedGame} onBack={onBack} onSelectFunction={onSelectFunction} />
+    <div className={"announcement " + kind} role="status">
+      <div>
+        {lost ? (
+          <svg
+            viewBox="0 0 48 48"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="24" cy="26" r="17" />
+            <path d="M20 3h8m-4 0v6m12 5 4-4M24 17v9l6 4" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 56 66" fill="currentColor" aria-hidden="true">
+            <path d="M33 0 2 39h20l-5 27 37-43H32z" />
+          </svg>
         )}
-        {screen === 'function' && selectedGame && selectedFunction && (
-          <GameFunction key="fn" game={selectedGame} functionData={selectedFunction} onBack={onBack} />
+        {lost ? (
+          <>
+            <span>{name}</span>
+            <strong>Perdió</strong>
+          </>
+        ) : (
+          <>
+            <span>Ronda</span>
+            <strong>Relámpago</strong>
+          </>
         )}
-      </AnimatePresence>
+      </div>
     </div>
-  )
+  );
 }
 
-export default App
+function Home({ go, loading }) {
+  return (
+    <section className="home" inert={loading ? "" : undefined}>
+      <h1 className="logo">
+        <img src={gameTitle} alt="¡Ey, vos! Te vas a divertir" />
+      </h1>
+      <div className="menu-actions">
+        <button className="primary" onClick={() => go("setup")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M5 4a2 2 0 0 1 3-1.73l13 8a2 2 0 0 1 0 3.46l-13 8A2 2 0 0 1 5 20Z"
+            />
+          </svg>
+          Jugar
+        </button>
+        <button onClick={() => go("manual")}>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinejoin="round"
+          >
+            <path d="M2 4q5-2 10 1 5-3 10-1v16q-5-2-10 1-5-3-10-1ZM12 5v16" />
+          </svg>
+          Manual
+        </button>
+      </div>
+    </section>
+  );
+}
+// A preview may restrict sound or form submission. Neither is required to play.
+let audio;
+async function enableSound() {
+  try {
+    if (!window.AudioContext) return;
+    audio ??= new window.AudioContext();
+    await audio.resume();
+  } catch {
+    audio = null;
+  }
+}
+function beep() {
+  if (audio?.state !== "running") return;
+  try {
+    const o = audio.createOscillator(),
+      g = audio.createGain();
+    o.connect(g).connect(audio.destination);
+    o.frequency.value = 750;
+    g.gain.value = 0.12;
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.24);
+    o.start();
+    o.stop(audio.currentTime + 0.25);
+  } catch {
+    audio = null;
+  }
+}
+
+function playerNames(inputs) {
+  const used = new Set();
+  return inputs.map((input, i) => {
+    const base = input.trim() || `Jugador ${i + 1}`;
+    let display = base;
+    let suffix = 2;
+    while (used.has(display.toLowerCase())) display = `${base} (${suffix++})`;
+    used.add(display.toLowerCase());
+    return display;
+  });
+}
+
+export default function App() {
+  const [loading, setLoading] = useState(true);
+  const { page, go, phase, onPanelEnd } = useScreenTransition();
+  const [count, setCount] = useState(2),
+    [names, setNames] = useState(Array(6).fill("")),
+    [level, setLevel] = useState(1);
+  const [index, turn] = useState(0),
+    [face, show] = useState(1),
+    [left, setLeft] = useState(0),
+    [total, setTotal] = useState(0);
+  const { scores, tapMedal, resetMedals } = useMedals();
+  const [round, setRound] = useState(1);
+  const [notice, announce] = useState(null);
+  const [flash, setFlash] = useState(0),
+    [untilFlash, schedule] = useState(15);
+  const frequency = count <= 4 ? 15 : 25,
+    fastSeconds = count <= 4 ? 20 : 15;
+  const players = useMemo(
+      () => playerNames(names.slice(0, count)),
+      [names, count],
+    ),
+    name = players[index];
+  const [, seconds, duration] = levels[level],
+    next = (index + 1) % count;
+  function startGame() {
+    if (phase) return;
+    roll(random(count), () => {
+      schedule(frequency);
+      resetMedals(count);
+      setRound(1);
+    });
+    void enableSound();
+  }
+  function roll(start, onSwap) {
+    go("roll", () => {
+      onSwap?.();
+      setFlash(0);
+      turn(start);
+      show(randomFace());
+      setTotal(duration * 1000);
+      setLeft(5000);
+    });
+  }
+  function pass() {
+    turn(next);
+    if (flash) {
+      setFlash(flash - 1);
+      setLeft((flash === 1 ? seconds : fastSeconds) * 1000);
+    } else if (untilFlash === 1) {
+      schedule(frequency - 5 + random(11));
+      setFlash(count);
+      announce("lightning");
+      setLeft(fastSeconds * 1000);
+      beep();
+    } else {
+      schedule(untilFlash - 1);
+      setLeft(seconds * 1000);
+    }
+  }
+  useEffect(() => {
+    if (phase || notice) return;
+    if (page === "roll") {
+      const timer = setTimeout(() => go("ready"), ROLL_MS);
+      return () => clearTimeout(timer);
+    }
+    if (page !== "ready" && page !== "play") return;
+    let last = performance.now();
+    const interval = setInterval(() => {
+      const now = performance.now(),
+        delta = now - last;
+      last = now;
+      setLeft((v) => Math.max(0, v - delta));
+      if (page === "play" && !flash) setTotal((v) => Math.max(0, v - delta));
+    }, 40);
+    return () => clearInterval(interval);
+  }, [page, index, flash, phase, notice]);
+  useEffect(() => {
+    if (phase || notice) return;
+    if (page === "ready" && !left) {
+      go("play", () => setLeft(seconds * 1000), beep);
+    }
+    if (page === "play") {
+      if (!left) {
+        beep();
+        announce("lost");
+      } else if (!total) {
+        beep();
+        roll(index);
+      }
+    }
+  }, [left, total, page, phase, notice]);
+  useEffect(() => {
+    if (!notice || page !== "play" || phase) return;
+    const handle = setTimeout(() => {
+      announce(null);
+      if (notice === "lost") go("end", () => setFlash(0));
+    }, 2100);
+    return () => clearTimeout(handle);
+  }, [notice, page, phase]);
+  useEffect(() => {
+    function hide() {
+      if (document.hidden && page === "play" && !phase && !notice) go("pause");
+    }
+    hide();
+    document.addEventListener("visibilitychange", hide);
+    return () => document.removeEventListener("visibilitychange", hide);
+  }, [page, phase, notice]);
+  const back = (
+    <button type="button" className="back" onClick={() => go("home")}>
+      ← Inicio
+    </button>
+  );
+  return (
+    <main
+      data-view={page}
+      data-motion={phase}
+      data-notice={notice}
+      data-flash={flash > 0 || undefined}
+      inert={phase ? "" : undefined}
+    >
+      <div className="packaging" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i onAnimationEnd={onPanelEnd} />
+        {page === "home" && (
+          <img className="publisher" src={publisherMark} alt="" />
+        )}
+      </div>
+      {notice && <Announcement key={notice} kind={notice} name={name} />}
+      {loading && <SplashScreen onFinish={setLoading} />}
+      {page === "home" ? (
+        <Home go={go} loading={loading} />
+      ) : page === "manual" ? (
+        <article>
+          {back}
+          <h1>Manual</h1>
+          <p>
+            En modo normal tenés 15 segundos por turno y 2 minutos por
+            categoría. En la ronda relámpago se pausa el tiempo de categoría
+            durante una vuelta. Tocá el reloj para pasar el turno. Si se te
+            acaba el tiempo, perdés y termina la ronda, incluso en la vuelta
+            relámpago. Fin de categoría vuelve a tirar el dado y mantiene al
+            jugador en pantalla. Tocá dos veces seguidas el nombre de un jugador
+            para sumarle una medalla o tres veces para quitarle una. Cada
+            jugador puede acumular hasta tres medallas por partida. También
+            podés ajustar el marcador en Fin de ronda.
+          </p>
+          <Manual />
+        </article>
+      ) : page === "setup" ? (
+        <section className="setup" aria-label="Nueva partida">
+          {back}
+          <h1>Nueva partida</h1>
+          <div className="row">
+            Jugadores{" "}
+            <div>
+              <button
+                type="button"
+                aria-label="Quitar jugador"
+                disabled={count === 2}
+                onClick={() => setCount(count - 1)}
+              >
+                −
+              </button>
+              <output>{count}</output>
+              <button
+                type="button"
+                aria-label="Agregar jugador"
+                disabled={count === 6}
+                onClick={() => setCount(count + 1)}
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <fieldset>
+            <legend>Dificultad</legend>
+            <div className="options">
+              {levels.map(([label, t, d], i) => (
+                <button
+                  type="button"
+                  key={label}
+                  aria-pressed={level === i}
+                  onClick={() => setLevel(i)}
+                >
+                  {label}
+                  <small>
+                    {t} s · {clock(d)}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Nombres</legend>
+            <div className="names">
+              {players.map((_, i) => (
+                <label key={i}>
+                  {i + 1}
+                  <input
+                    aria-label={"Jugador " + (i + 1)}
+                    placeholder={"Jugador " + (i + 1)}
+                    maxLength={18}
+                    enterKeyHint={i === count - 1 ? "go" : "next"}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" || e.nativeEvent.isComposing)
+                        return;
+                      e.preventDefault();
+                      if (i === count - 1) startGame();
+                      else
+                        e.currentTarget
+                          .closest(".names")
+                          .querySelectorAll("input")
+                          [i + 1].focus();
+                    }}
+                    value={names[i]}
+                    onChange={(e) =>
+                      setNames(
+                        names.map((n, j) => (j === i ? e.target.value : n)),
+                      )
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button type="button" className="primary" onClick={startGame}>
+            Empezar →
+          </button>
+        </section>
+      ) : page === "roll" || page === "ready" ? (
+        <section className="stage" aria-live="polite">
+          <h2>{page === "roll" ? "Tirando el dado…" : "Categoría " + face}</h2>
+          <Die
+            face={face}
+            rolling={page === "roll"}
+            waiting={phase === "opening"}
+          />
+          {page === "ready" && (
+            <>
+              <h2>Empieza</h2>
+              <h1>{name}</h1>
+              <strong>{Math.max(1, Math.ceil(left / 1000))}</strong>
+            </>
+          )}
+        </section>
+      ) : page === "end" ? (
+        <section className="panel">
+          <h1>Fin de ronda {round}</h1>
+          <p>Dos toques suman una medalla. Tres quitan una.</p>
+          {players.map((name, i) => (
+            <PlayerScore
+              key={i}
+              name={name}
+              value={scores[i]}
+              index={i}
+              onTap={tapMedal}
+              summary
+            />
+          ))}
+          <button
+            className="primary"
+            onClick={() => {
+              roll(next, () => {
+                schedule(frequency);
+                setRound(round + 1);
+              });
+            }}
+          >
+            Siguiente ronda
+          </button>
+          {back}
+        </section>
+      ) : (
+        <div className="table-play" inert={notice ? "" : undefined}>
+          {!flash && (
+            <Players
+              players={players}
+              scores={scores}
+              active={index}
+              onTap={tapMedal}
+            />
+          )}
+          <section className="stage">
+            <div className="status">
+              <Die face={face} small />
+              <span>Categoría {face}</span>
+              <b>{clock(Math.ceil(total / 1000))}</b>
+            </div>
+            <h2>
+              {page === "pause" ? (
+                "En pausa"
+              ) : flash ? (
+                <>
+                  <svg
+                    viewBox="0 0 56 66"
+                    fill="currentColor"
+                    width="14"
+                    aria-hidden="true"
+                  >
+                    <path d="M33 0 2 39h20l-5 27 37-43H32z" />
+                  </svg>{" "}
+                  Relámpago
+                </>
+              ) : (
+                "Turno de"
+              )}
+            </h2>
+            <h1>{name}</h1>
+            <button
+              className="timer"
+              aria-label="Pasar turno"
+              disabled={page === "pause"}
+              onClick={pass}
+              style={{
+                "--progress":
+                  left / ((flash ? fastSeconds : seconds) * 10) + "%",
+              }}
+            >
+              <span>{Math.ceil(left / 1000)}</span>
+            </button>
+            <div className="controls">
+              <button onClick={() => go(page === "pause" ? "play" : "pause")}>
+                {page === "pause" ? "Reanudar" : "Pausa"}
+              </button>
+              {!flash && (
+                <>
+                  <button onClick={() => go("end")}>Fin de ronda</button>
+                  <button onClick={() => roll(index)}>Fin de categoría</button>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
