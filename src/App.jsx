@@ -17,8 +17,43 @@ const levels = [
   ["Normal", 15, 120],
   ["Difícil", 10, 90],
 ];
+const CHATLING_ID = "6463239591";
 const random = (n) => Math.floor(Math.random() * n);
 const clock = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function openChatling() {
+  window.chtlConfig = { chatbotId: CHATLING_ID, chatIconVisible: false };
+  if (!document.getElementById("chtl-script")) {
+    const s = document.createElement("script");
+    s.async = true;
+    s.id = "chtl-script";
+    s.dataset.id = CHATLING_ID;
+    s.type = "text/javascript";
+    s.src = "https://chatling.ai/js/embed.js";
+    document.head.appendChild(s);
+  }
+  let tries = 0;
+  const waitAndOpen = () => {
+    if (window.Chatling?.open) window.Chatling.open();
+    else if (tries++ < 60) setTimeout(waitAndOpen, 150);
+  };
+  waitAndOpen();
+}
+function AiTab() {
+  return (
+    <button
+      type="button"
+      onClick={openChatling}
+      aria-label="Abrir asistente IA"
+      title="Asistente IA"
+      className="fixed right-3 top-1/2 -translate-y-1/2 z-40 w-12 h-12 rounded-full bg-[#0e0e10] text-white border border-white/15 flex items-center justify-center shadow-[0_10px_25px_-10px_rgba(0,0,0,0.7)]"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2l1.8 4.7L18.5 8.5l-4.7 1.8L12 15l-1.8-4.7L5.5 8.5l4.7-1.8L12 2Z" fill="currentColor" />
+        <path d="M18.5 14l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z" fill="currentColor" opacity=".85" />
+      </svg>
+    </button>
+  );
+}
 function Announcement({ kind, name }) {
   const lost = kind === "lost";
   return (
@@ -465,6 +500,7 @@ export default function App() {
           </section>
         </div>
       )}
+      {(page === "play" || page === "pause") && <AiTab />}
     </main>
   );
 }
