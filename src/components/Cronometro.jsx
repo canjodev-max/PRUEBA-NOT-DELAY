@@ -12,6 +12,29 @@ const DIFFICULTIES = [
 ]
 const RELAMPAGO_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7', '#FF6A00']
 const DICE_COLORS = ['#E60012', '#0038FF', '#FFCC00', '#00B140']
+const CHATLING_ID = '6463239591'
+
+function ensureChatling() {
+  if (typeof window === 'undefined') return
+  window.chtlConfig = { chatbotId: CHATLING_ID }
+  if (window.Chatling?.open) {
+    window.Chatling.open()
+    return
+  }
+  if (window.Chatling?.show) {
+    window.Chatling.show()
+    return
+  }
+  const existing = document.getElementById('chtl-script')
+  if (existing) return
+  const s = document.createElement('script')
+  s.async = true
+  s.id = 'chtl-script'
+  s.dataset.id = CHATLING_ID
+  s.type = 'text/javascript'
+  s.src = 'https://chatling.ai/js/embed.js'
+  document.head.appendChild(s)
+}
 
 const getRelampagoConfig = (playerCount) => {
   const every = playerCount <= 4 ? 15 : 25
@@ -1128,6 +1151,20 @@ export default function Cronometro({ onExit }) {
             Finalizar Ronda
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={ensureChatling}
+          className="fixed left-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#0e0e10] text-white px-4 py-3 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.65)] border border-white/10"
+          aria-label="Abrir asistente IA"
+          title="Asistente IA"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2l1.8 4.7L18.5 8.5l-4.7 1.8L12 15l-1.8-4.7L5.5 8.5l4.7-1.8L12 2Z" fill="currentColor"/>
+            <path d="M18.5 14l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z" fill="currentColor" opacity=".85"/>
+          </svg>
+          <span className="text-xs font-black tracking-wide">IA</span>
+        </button>
 
         <AnimatePresence>
           {showFinishedModal && (
