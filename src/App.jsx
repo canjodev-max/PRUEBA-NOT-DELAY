@@ -151,10 +151,11 @@ export default function App() {
   const { scores, tapMedal, resetMedals } = useMedals();
   const [round, setRound] = useState(1);
   const [notice, announce] = useState(null);
-  const [flash, setFlash] = useState(0),
-    [untilFlash, schedule] = useState(15);
-  const frequency = count <= 4 ? 15 : 25,
-    fastSeconds = 15;
+  const [flash, setFlash] = useState(0);
+  const fastSeconds = 15;
+  function endRound() {
+    go("end", () => setFlash(0));
+  }
   const players = useMemo(
       () => playerNames(names.slice(0, count)),
       [names, count],
@@ -165,7 +166,6 @@ export default function App() {
   function startGame() {
     if (phase) return;
     roll(random(count), () => {
-      schedule(frequency);
       resetMedals(count);
       setRound(1);
     });
@@ -183,20 +183,17 @@ export default function App() {
   }
   function pass() {
     if (phase || notice) return;
-    // La última persona del relámpago abre la nueva categoría.
-    if (flash === 1) return roll(index);
+    if (flash === 1) return endRound();
     turn(next);
     if (flash) {
       setFlash(flash - 1);
       setLeft(fastSeconds * 1000);
-    } else if (untilFlash === 1) {
-      schedule(frequency - 5 + random(11));
+    } else if (random(15) === 0) {
       setFlash(count);
       announce("lightning");
       setLeft(fastSeconds * 1000);
       beep();
     } else {
-      schedule(untilFlash - 1);
       setLeft(seconds * 1000);
     }
   }
@@ -248,7 +245,7 @@ export default function App() {
     if (!notice || page !== "play" || phase) return;
     const handle = setTimeout(() => {
       announce(null);
-      if (notice === "lost") go("end", () => setFlash(0));
+      if (notice === "lost") endRound();
     }, 2100);
     return () => clearTimeout(handle);
   }, [notice, page, phase]);
@@ -304,10 +301,10 @@ export default function App() {
           <h1>Manual</h1>
           <p>
             En modo normal tenés 15 segundos por turno y 2 minutos por
-            categoría. En la ronda relámpago se pausa el tiempo de categoría
+            categoría. Al pasar cada turno normal puede empezar al azar una ronda relámpago. El reloj de categoría se pausa
             durante una vuelta. Tocá el reloj para pasar el turno. Si se agota tu tiempo en modo normal, perdés y termina la ronda.
             La siguiente empieza a tu derecha. En el relámpago, el tiempo agotado pasa el turno sin castigo.
-            Tras la vuelta, se tira el dado y sigue la última persona que jugó. Fin de categoría vuelve a tirar el dado y mantiene al
+            Al completar la vuelta aparece Fin de ronda. La siguiente empieza a la derecha de quien jugó por último. Fin de categoría vuelve a tirar el dado y mantiene al
             jugador en pantalla. Tocá dos veces seguidas el nombre de un jugador
             para sumarle una medalla o tres veces para quitarle una. Cada
             jugador puede acumular hasta tres medallas por partida. También
@@ -430,7 +427,6 @@ export default function App() {
             className="primary"
             onClick={() => {
               roll(next, () => {
-                schedule(frequency);
                 setRound(round + 1);
               });
             }}
@@ -493,7 +489,7 @@ export default function App() {
               </button>
               {!flash && (
                 <>
-                  <button onClick={() => go("end")}>Fin de ronda</button>
+                  <button onClick={endRound}>Fin de ronda</button>
                   <button onClick={() => roll(index)}>Fin de categoría</button>
                 </>
               )}
