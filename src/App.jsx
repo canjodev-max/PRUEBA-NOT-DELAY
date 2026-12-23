@@ -95,7 +95,6 @@ function Home({ go, loading }) {
   return (
     <section className="home" inert={loading}>
       <h1 className="logo">
-        <Holiday />
         <img src={gameTitle} alt="¡Ey, vos! Te vas a divertir" />
       </h1>
       <div className="menu-actions">
@@ -272,6 +271,7 @@ export default function App() {
       data-flash={flash > 0 || undefined}
       inert={!!phase}
     >
+      {page === "home" && <Holiday />}
       <div className="packaging" aria-hidden="true">
         <i />
         <i />

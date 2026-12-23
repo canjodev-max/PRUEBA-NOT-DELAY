@@ -51,7 +51,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  color: #0e0e10;
+  color: #e60012;
   text-align: center;
   will-change: opacity, transform;
 }

@@ -21,7 +21,7 @@ export default function SplashScreen({ onFinish }) {
   return (
     <div
       className="fixed inset-0 z-50 overflow-hidden"
-      style={{ background: closed ? "transparent" : "black" }}
+      style={{ background: closed ? "transparent" : "white" }}
       aria-label="Cargando Not Delay"
       role="status"
     >
