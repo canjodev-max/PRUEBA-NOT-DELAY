@@ -364,3 +364,19 @@ main[data-flash] .stage h2 {
 .seat[data-active="true"][data-full="true"] {
   border-color: var(--blue);
 }
+
+.logo { position:relative }
+.logo .holiday { position:absolute; width:100%; left:0; bottom:93%; overflow:visible; pointer-events:none }
+@media (max-aspect-ratio: 3/4) {
+  .logo .holiday { width:108%;left:-4%;bottom:92% }
+}
+button.notdy {
+  position:fixed; top:50%;right:max(4px,env(safe-area-inset-right));
+  transform:translateY(-50%); z-index:40; padding:0; border:none;
+  width:clamp(42px,15vw,58px);height:auto;aspect-ratio:1;
+  min-height:0;background:transparent; border-radius:50%;
+  box-shadow:0 5px 12px #13245033;
+}
+button.notdy svg { width:100%;display:block }
+button.notdy:enabled:active {transform:translateY(-50%) scale(.95)}
+button.notdy:enabled:hover {background:#fff}

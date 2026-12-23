@@ -1,3 +1,5 @@
+import { Holiday, Notdy } from "./Holiday";
+import { enableSound, beep, playClip } from "./sound";
 import Die, { ROLL_MS, randomFace } from "./Die";
 import useMedals from "./useMedals";
 import Players, { PlayerScore } from "./Players";
@@ -43,14 +45,11 @@ function AiTab() {
     <button
       type="button"
       onClick={openChatling}
-      aria-label="Abrir asistente IA"
-      title="Asistente IA"
-      className="fixed right-3 top-1/2 -translate-y-1/2 z-40 w-12 h-12 rounded-full bg-[#0e0e10] text-white border border-white/15 flex items-center justify-center shadow-[0_10px_25px_-10px_rgba(0,0,0,0.7)]"
+      aria-label="Abrir Notdy"
+      title="Notdy"
+      className="notdy"
     >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 2l1.8 4.7L18.5 8.5l-4.7 1.8L12 15l-1.8-4.7L5.5 8.5l4.7-1.8L12 2Z" fill="currentColor" />
-        <path d="M18.5 14l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z" fill="currentColor" opacity=".85" />
-      </svg>
+      <Notdy />
     </button>
   );
 }
@@ -94,8 +93,9 @@ function Announcement({ kind, name }) {
 
 function Home({ go, loading }) {
   return (
-    <section className="home" inert={loading ? "" : undefined}>
+    <section className="home" inert={loading}>
       <h1 className="logo">
+        <Holiday />
         <img src={gameTitle} alt="¡Ey, vos! Te vas a divertir" />
       </h1>
       <div className="menu-actions">
@@ -125,33 +125,6 @@ function Home({ go, loading }) {
     </section>
   );
 }
-// A preview may restrict sound or form submission. Neither is required to play.
-let audio;
-async function enableSound() {
-  try {
-    if (!window.AudioContext) return;
-    audio ??= new window.AudioContext();
-    await audio.resume();
-  } catch {
-    audio = null;
-  }
-}
-function beep() {
-  if (audio?.state !== "running") return;
-  try {
-    const o = audio.createOscillator(),
-      g = audio.createGain();
-    o.connect(g).connect(audio.destination);
-    o.frequency.value = 750;
-    g.gain.value = 0.12;
-    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.24);
-    o.start();
-    o.stop(audio.currentTime + 0.25);
-  } catch {
-    audio = null;
-  }
-}
-
 function playerNames(inputs) {
   const used = new Set();
   return inputs.map((input, i) => {
@@ -208,10 +181,13 @@ export default function App() {
     });
   }
   function pass() {
+    if (phase || notice) return;
+    // La última persona del relámpago abre la nueva categoría.
+    if (flash === 1) return roll(index);
     turn(next);
     if (flash) {
       setFlash(flash - 1);
-      setLeft((flash === 1 ? seconds : fastSeconds) * 1000);
+      setLeft(fastSeconds * 1000);
     } else if (untilFlash === 1) {
       schedule(frequency - 5 + random(11));
       setFlash(count);
@@ -247,14 +223,26 @@ export default function App() {
     }
     if (page === "play") {
       if (!left) {
-        beep();
+        if (flash) return pass();
         announce("lost");
       } else if (!total) {
         beep();
         roll(index);
       }
     }
-  }, [left, total, page, phase, notice]);
+  }, [left, total, page, phase, notice, flash, index]);
+
+  const remaining = Math.ceil(left / 1000);
+  useEffect(() => {
+    if (!phase && !notice && (page === "ready" || page === "play") &&
+        remaining > 0 && remaining <= 5) beep();
+  }, [remaining, page, phase, notice]);
+
+  const playingMusic = page === "play" && flash > 0 && !phase && notice !== "lost";
+  useEffect(() => {
+    if (playingMusic) return playClip(true);
+    if (notice === "lost") return playClip(false);
+  }, [playingMusic, notice === "lost"]);
   useEffect(() => {
     if (!notice || page !== "play" || phase) return;
     const handle = setTimeout(() => {
@@ -282,7 +270,7 @@ export default function App() {
       data-motion={phase}
       data-notice={notice}
       data-flash={flash > 0 || undefined}
-      inert={phase ? "" : undefined}
+      inert={!!phase}
     >
       <div className="packaging" aria-hidden="true">
         <i />
@@ -304,9 +292,9 @@ export default function App() {
           <p>
             En modo normal tenés 15 segundos por turno y 2 minutos por
             categoría. En la ronda relámpago se pausa el tiempo de categoría
-            durante una vuelta. Tocá el reloj para pasar el turno. Si se te
-            acaba el tiempo, perdés y termina la ronda, incluso en la vuelta
-            relámpago. Fin de categoría vuelve a tirar el dado y mantiene al
+            durante una vuelta. Tocá el reloj para pasar el turno. Si se agota tu tiempo en modo normal, perdés y termina la ronda.
+            La siguiente empieza a tu derecha. En el relámpago, el tiempo agotado pasa el turno sin castigo.
+            Tras la vuelta, se tira el dado y sigue la última persona que jugó. Fin de categoría vuelve a tirar el dado y mantiene al
             jugador en pantalla. Tocá dos veces seguidas el nombre de un jugador
             para sumarle una medalla o tres veces para quitarle una. Cada
             jugador puede acumular hasta tres medallas por partida. También
@@ -439,7 +427,7 @@ export default function App() {
           {back}
         </section>
       ) : (
-        <div className="table-play" inert={notice ? "" : undefined}>
+        <div className="table-play" inert={!!notice}>
           {!flash && (
             <Players
               players={players}
@@ -487,7 +475,7 @@ export default function App() {
               <span>{Math.ceil(left / 1000)}</span>
             </button>
             <div className="controls">
-              <button onClick={() => go(page === "pause" ? "play" : "pause")}>
+              <button onClick={() => { if (page === "pause") enableSound(); go(page === "pause" ? "play" : "pause"); }}>
                 {page === "pause" ? "Reanudar" : "Pausa"}
               </button>
               {!flash && (
@@ -500,7 +488,7 @@ export default function App() {
           </section>
         </div>
       )}
-      {(page === "play" || page === "pause") && <AiTab />}
+      {(page === "play" || page === "pause") && !notice && <AiTab />}
     </main>
   );
 }
