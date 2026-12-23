@@ -14,8 +14,8 @@ const RELAMPAGO_COLORS = ['#FF1B6B', '#00D4FF', '#FFE600', '#7CFF00', '#A855F7',
 const DICE_COLORS = ['#E60012', '#0038FF', '#FFCC00', '#00B140']
 
 const getRelampagoConfig = (playerCount) => {
-  if (playerCount <= 4) return { every: 15, duration: 20 }
-  return { every: 25, duration: 15 }
+  const every = playerCount <= 4 ? 15 : 25
+  return { every, duration: 15 }
 }
 
 const randomBetween = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min
@@ -435,7 +435,7 @@ export default function Cronometro({ onExit }) {
     if (!running || phase !== 'playing') return
 
     const id = setInterval(() => {
-      // Relámpago mode: turno relámpago para CADA jugador (duración según cantidad)
+      // Relámpago mode: turno relámpago de 15s para CADA jugador
       if (relampagoRef.current) {
         const f = relampagoRef.current
         const nextSec = f.secondsLeft - 1

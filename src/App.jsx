@@ -145,7 +145,7 @@ export default function App() {
   const [flash, setFlash] = useState(0),
     [untilFlash, schedule] = useState(15);
   const frequency = count <= 4 ? 15 : 25,
-    fastSeconds = count <= 4 ? 20 : 15;
+    fastSeconds = 15;
   const players = useMemo(
       () => playerNames(names.slice(0, count)),
       [names, count],
