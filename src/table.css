@@ -365,10 +365,22 @@ main[data-flash] .stage h2 {
   border-color: var(--blue);
 }
 
-.logo { position:relative }
-.logo .holiday { position:absolute; width:100%; left:0; bottom:93%; overflow:visible; pointer-events:none }
-@media (max-aspect-ratio: 3/4) {
-  .logo .holiday { width:108%;left:-4%;bottom:92% }
+.holiday {
+  position: fixed;
+  inset: 0 0 auto;
+  height: min(28dvh, 49vw);
+  pointer-events: none;
+  z-index: -2;
+}
+.holiday svg:first-child { width:100%; height:100%; display:block }
+.holiday svg:not(:first-child) {
+  position:absolute;
+  width:clamp(9px,min(3.6vw,1.95dvh),23px);
+  transform-origin:50% 0;
+  overflow:visible;
+}
+@media (min-aspect-ratio: 4/5) {
+  .holiday { height:19dvh }
 }
 button.notdy {
   position:fixed; top:50%;right:max(4px,env(safe-area-inset-right));

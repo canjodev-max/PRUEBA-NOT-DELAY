@@ -1,20 +1,27 @@
+// The cord follows a quadratic curve. Position each bulb on that curve
+// without stretching the bulbs to the screen's aspect ratio.
 export function Holiday() {
-  return <svg aria-hidden="true" className="holiday" viewBox="0 0 400 110">
-    <path d="M8 20 Q195 87 392 20" fill="none" stroke="#124e42" strokeWidth="3"/>
-    {Array.from({length:13},(_,i)=>{
-      const x=14+31*i, y=53-32*((i-6)/6)**2;
-      return <g key={i} transform={`translate(${x} ${y}) rotate(${(i-6)*3})`}>
-        <rect x="-4" width="8" height="8" rx="2" fill="#124e42"/>
-        <ellipse cy="14" rx="6" ry="9" fill={['#e92032','#ffc01b','#16ab6b','#3263ce'][i%4]}/>
-        <ellipse cx="-2" cy="12" rx="1.5" ry="3" fill="white" opacity=".85"/>
-      </g>
-    })}
-    <g transform="translate(276 69) rotate(11)" strokeWidth="2" strokeLinejoin="round">
-      <path fill="#eb2334" stroke="#b21b33" d="M0 23 Q8 -33 42 -29 Q64 -27 77 5 L53 -6 52 24Z"/>
-      <path fill="#ba152d" d="M52 19 L42 14 52 -9Z"/>
-      <g fill="white" stroke="#bcd3e2"><rect x="-7" y="17" width="66" height="16" rx="8"/><circle cx="76" cy="5" r="10"/></g>
-    </g>
-  </svg>;
+  const colors = ["#ed2538", "#ffbb16", "#159951", "#3166ca"];
+  return (
+    <div className="holiday" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M0 0 Q50 115 100 65" fill="none" stroke="#15483b"
+          strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {Array.from({ length: 19 }, (_, i) => {
+        const x = (i + 1) / 20;
+        return <svg key={i} viewBox="0 0 18 30" style={{
+          left: x * 100 + "%",
+          top: 230 * x - 165 * x * x + "%",
+          transform: `translateX(-50%) rotate(${(i-9)*2}deg)`,
+        }}>
+          <rect x="4" y="-1" width="10" height="9" rx="2" fill="#15483b" />
+          <ellipse cx="9" cy="17" rx="7" ry="11" fill={colors[i%4]} />
+          <ellipse cx="6" cy="14" rx="1.7" ry="4" fill="white" opacity=".83"/>
+        </svg>;
+      })}
+    </div>
+  );
 }
 
 export function Notdy() {

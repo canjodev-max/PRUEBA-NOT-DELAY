@@ -15,6 +15,7 @@ writeFileSync(
   "Ey-Vos-Caja.html",
   `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/png;base64,${readFileSync("public/icons/icon-192.png").toString("base64")}">
 <title>¡Ey, vos! · Not Delay</title>
 <style>${css}</style></head>
 <body><div id="root"></div>

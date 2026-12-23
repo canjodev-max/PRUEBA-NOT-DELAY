@@ -95,7 +95,6 @@ function Home({ go, loading }) {
   return (
     <section className="home" inert={loading}>
       <h1 className="logo">
-        <Holiday />
         <img src={gameTitle} alt="¡Ey, vos! Te vas a divertir" />
       </h1>
       <div className="menu-actions">
@@ -272,13 +271,25 @@ export default function App() {
       data-flash={flash > 0 || undefined}
       inert={!!phase}
     >
+      {page === "home" && <Holiday />}
       <div className="packaging" aria-hidden="true">
         <i />
         <i />
         <i />
         <i onAnimationEnd={onPanelEnd} />
         {page === "home" && (
-          <img className="publisher" src={publisherMark} alt="" />
+          <div className="publisher">
+            <img src={publisherMark} alt="" />
+            <svg className="santa-hat" viewBox="0 0 90 58" aria-hidden="true">
+              <path fill="#ee1831" d="M5 43Q13 5 43 3Q68 1 79 30L56 22L59 42Z" />
+              <path fill="#b70f26" d="M58 41L44 38Q52 27 50 15Q64 19 78 30L56 23Z" />
+              <path fill="#ff6870" d="M14 33Q21 12 40 9Q25 16 21 32Z" />
+              <g fill="white" stroke="#d6e5ed" strokeWidth="2">
+                <rect x="2" y="36" width="61" height="17" rx="8.5" />
+                <circle cx="77" cy="31" r="11" />
+              </g>
+            </svg>
+          </div>
         )}
       </div>
       {notice && <Announcement key={notice} kind={notice} name={name} />}
