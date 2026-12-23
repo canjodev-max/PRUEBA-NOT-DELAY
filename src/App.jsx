@@ -1,3 +1,4 @@
+import { useAppUpdates } from "./useAppUpdates";
 import { Holiday, Notdy } from "./Holiday";
 import { enableSound, beep, playClip } from "./sound";
 import Die, { ROLL_MS, randomFace } from "./Die";
@@ -139,6 +140,7 @@ function playerNames(inputs) {
 export default function App() {
   const [loading, setLoading] = useState(true);
   const { page, go, phase, onPanelEnd } = useScreenTransition();
+  useAppUpdates(page === "home" && !phase);
   const [count, setCount] = useState(2),
     [names, setNames] = useState(Array(6).fill("")),
     [level, setLevel] = useState(1);
