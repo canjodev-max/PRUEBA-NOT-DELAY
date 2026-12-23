@@ -184,6 +184,9 @@ export default function App() {
       setLeft(5000);
     });
   }
+  function endCategory() {
+    roll(index);
+  }
   function pass() {
     if (phase || notice) return;
     if (flash === 1) {
@@ -234,7 +237,7 @@ export default function App() {
         announce("lost");
       } else if (!total) {
         beep();
-        roll(index);
+        endCategory();
       }
     }
   }, [left, total, page, phase, notice, flash, index]);
@@ -254,7 +257,8 @@ export default function App() {
     if (!notice || page !== "play" || phase) return;
     const handle = setTimeout(() => {
       announce(null);
-      if (notice !== "lightning") endRound();
+      if (notice === "lost") endRound();
+      if (notice === "lightningEnd") endCategory();
     }, 2100);
     return () => clearTimeout(handle);
   }, [notice, page, phase]);
@@ -313,7 +317,7 @@ export default function App() {
             categoría. La ronda relámpago aparece al azar cada 10 a 20 pases normales. El reloj de categoría se pausa
             durante una vuelta. Tocá el reloj para pasar el turno. Si se agota tu tiempo en modo normal, perdés y termina la ronda.
             La siguiente empieza a tu derecha. En el relámpago, el tiempo agotado pasa el turno sin castigo.
-            Al completar la vuelta aparece Fin de ronda. La siguiente empieza a la derecha de quien jugó por último. Fin de categoría vuelve a tirar el dado y mantiene al
+            Al completar la vuelta termina la categoría, se tira el dado y sigue la misma ronda con el jugador que estaba en pantalla. Fin de categoría vuelve a tirar el dado y mantiene al
             jugador en pantalla. Tocá dos veces seguidas el nombre de un jugador
             para sumarle una medalla o tres veces para quitarle una. Cada
             jugador puede acumular hasta tres medallas por partida. También
@@ -499,7 +503,7 @@ export default function App() {
               {!flash && (
                 <>
                   <button onClick={endRound}>Fin de ronda</button>
-                  <button onClick={() => roll(index)}>Fin de categoría</button>
+                  <button onClick={endCategory}>Fin de categoría</button>
                 </>
               )}
             </div>
