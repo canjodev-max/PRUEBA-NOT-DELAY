@@ -659,3 +659,17 @@ main[data-view="setup"] .setup {
     padding-top: 14px;
   }
 }
+
+.publisher img { width: 100%; display: block; }
+.publisher .santa-hat {
+  position: absolute;
+  width: 72%;
+  bottom: 95%;
+  left: -9%;
+  transform: rotate(-9deg);
+  transform-origin: 35% 90%;
+}
+
+@media (min-aspect-ratio: 3/4) {
+  .publisher { top: 7.5%; }
+}
