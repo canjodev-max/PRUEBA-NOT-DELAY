@@ -1,6 +1,12 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@theme {
+  --color-turquesa: #0038FF;
+  --color-violeta: #0038FF;
+  --color-rojo: #E60012;
+  --color-naranja: #E60012;
+  --color-verde: #00B140;
+  --color-amarillo: #FFCC00;
+}
 @font-face {
   font-family: Outfit;
   src: url(./outfit.woff2);

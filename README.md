@@ -17,14 +17,14 @@ PWA para jugar **¡Ey, vos!** con dado de categorías, cronómetro de turno y de
 
 ## Tecnologías
 
-- React 18.2.0
-- Vite 5.0.8 + Tailwind CSS 3.4.0
-- vite-plugin-pwa 0.20.5
+- React 19.3.1
+- Vite 8.4.5 + Tailwind CSS 4.3.5
+- vite-plugin-pwa 2.0.0
 - Tipografía Outfit y Work Sans (archivos locales)
 
 ## Instalación
 
-Requiere Node.js 18+.
+Requiere Node.js 22+.
 
 ```bash
 npm install
@@ -65,7 +65,6 @@ npm run preview  # Vista previa del build
 ├── Ey-Vos-Caja.html        # Versión standalone de un solo archivo
 ├── index.html
 ├── standalone.mjs
-├── tailwind.config.js
 ├── vite.config.js
 └── postcss.config.js
 ```
