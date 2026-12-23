@@ -664,9 +664,9 @@ main[data-view="setup"] .setup {
 .publisher .santa-hat {
   position: absolute;
   width: 72%;
-  bottom: 95%;
-  left: -9%;
-  transform: rotate(-9deg);
+  bottom: 90%;
+  right: 0%;
+  transform: rotate(14deg);
   transform-origin: 35% 90%;
 }
 
