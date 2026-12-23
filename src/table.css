@@ -252,7 +252,7 @@ main[data-notice] .packaging {
   z-index: 22;
 }
 main[data-notice="lost"] .packaging i:nth-child(4),
-main[data-notice="lightning"] .packaging i:nth-child(2) {
+main[data-notice^="lightning"] .packaging i:nth-child(2) {
   z-index: 1;
   animation: sweep 2100ms cubic-bezier(0.64, 0, 0.22, 1) both;
 }
