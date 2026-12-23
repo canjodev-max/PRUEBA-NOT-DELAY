@@ -1,6 +1,6 @@
 import { useAppUpdates } from "./useAppUpdates";
 import { Holiday, Notdy } from "./Holiday";
-import { enableSound, beep, playClip } from "./sound";
+import { enableSound, beep, playClip, finishChime } from "./sound";
 import Die, { ROLL_MS, randomFace } from "./Die";
 import useMedals from "./useMedals";
 import Players, { PlayerScore } from "./Players";
@@ -22,6 +22,7 @@ const levels = [
 ];
 const CHATLING_ID = "6463239591";
 const random = (n) => Math.floor(Math.random() * n);
+const lightningInterval = () => 10 + random(11);
 const clock = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 function openChatling() {
   window.chtlConfig = { chatbotId: CHATLING_ID, chatIconVisible: false };
@@ -57,7 +58,7 @@ function AiTab() {
 function Announcement({ kind, name }) {
   const lost = kind === "lost";
   return (
-    <div className={"announcement " + kind} role="status">
+    <div className={lost ? "announcement lost" : "announcement lightning"} role="status">
       <div>
         {lost ? (
           <svg
@@ -83,8 +84,8 @@ function Announcement({ kind, name }) {
           </>
         ) : (
           <>
-            <span>Ronda</span>
-            <strong>Relámpago</strong>
+            <span>{kind === "lightningEnd" ? "¡Fin del" : "Ronda"}</span>
+            <strong>{kind === "lightningEnd" ? "relámpago!" : "Relámpago"}</strong>
           </>
         )}
       </div>
@@ -151,10 +152,12 @@ export default function App() {
   const { scores, tapMedal, resetMedals } = useMedals();
   const [round, setRound] = useState(1);
   const [notice, announce] = useState(null);
-  const [flash, setFlash] = useState(0),
-    [untilFlash, schedule] = useState(15);
-  const frequency = count <= 4 ? 15 : 25,
-    fastSeconds = 15;
+  const [flash, setFlash] = useState(0);
+  const [passesLeft, setPassesLeft] = useState(null);
+  const fastSeconds = 15;
+  function endRound() {
+    go("end", () => setFlash(0));
+  }
   const players = useMemo(
       () => playerNames(names.slice(0, count)),
       [names, count],
@@ -165,7 +168,7 @@ export default function App() {
   function startGame() {
     if (phase) return;
     roll(random(count), () => {
-      schedule(frequency);
+      setPassesLeft(lightningInterval());
       resetMedals(count);
       setRound(1);
     });
@@ -183,20 +186,23 @@ export default function App() {
   }
   function pass() {
     if (phase || notice) return;
-    // La última persona del relámpago abre la nueva categoría.
-    if (flash === 1) return roll(index);
+    if (flash === 1) {
+      announce("lightningEnd");
+      finishChime();
+      return;
+    }
     turn(next);
     if (flash) {
       setFlash(flash - 1);
       setLeft(fastSeconds * 1000);
-    } else if (untilFlash === 1) {
-      schedule(frequency - 5 + random(11));
+    } else if (passesLeft === 1) {
+      setPassesLeft(lightningInterval());
       setFlash(count);
       announce("lightning");
       setLeft(fastSeconds * 1000);
       beep();
     } else {
-      schedule(untilFlash - 1);
+      setPassesLeft(passesLeft - 1);
       setLeft(seconds * 1000);
     }
   }
@@ -239,7 +245,7 @@ export default function App() {
         remaining > 0 && remaining <= 5) beep();
   }, [remaining, page, phase, notice]);
 
-  const playingMusic = page === "play" && flash > 0 && !phase && notice !== "lost";
+  const playingMusic = page === "play" && flash > 0 && !phase && (!notice || notice === "lightning");
   useEffect(() => {
     if (playingMusic) return playClip(true);
     if (notice === "lost") return playClip(false);
@@ -248,7 +254,7 @@ export default function App() {
     if (!notice || page !== "play" || phase) return;
     const handle = setTimeout(() => {
       announce(null);
-      if (notice === "lost") go("end", () => setFlash(0));
+      if (notice !== "lightning") endRound();
     }, 2100);
     return () => clearTimeout(handle);
   }, [notice, page, phase]);
@@ -304,10 +310,10 @@ export default function App() {
           <h1>Manual</h1>
           <p>
             En modo normal tenés 15 segundos por turno y 2 minutos por
-            categoría. En la ronda relámpago se pausa el tiempo de categoría
+            categoría. La ronda relámpago aparece al azar cada 10 a 20 pases normales. El reloj de categoría se pausa
             durante una vuelta. Tocá el reloj para pasar el turno. Si se agota tu tiempo en modo normal, perdés y termina la ronda.
             La siguiente empieza a tu derecha. En el relámpago, el tiempo agotado pasa el turno sin castigo.
-            Tras la vuelta, se tira el dado y sigue la última persona que jugó. Fin de categoría vuelve a tirar el dado y mantiene al
+            Al completar la vuelta aparece Fin de ronda. La siguiente empieza a la derecha de quien jugó por último. Fin de categoría vuelve a tirar el dado y mantiene al
             jugador en pantalla. Tocá dos veces seguidas el nombre de un jugador
             para sumarle una medalla o tres veces para quitarle una. Cada
             jugador puede acumular hasta tres medallas por partida. También
@@ -430,7 +436,6 @@ export default function App() {
             className="primary"
             onClick={() => {
               roll(next, () => {
-                schedule(frequency);
                 setRound(round + 1);
               });
             }}
@@ -493,7 +498,7 @@ export default function App() {
               </button>
               {!flash && (
                 <>
-                  <button onClick={() => go("end")}>Fin de ronda</button>
+                  <button onClick={endRound}>Fin de ronda</button>
                   <button onClick={() => roll(index)}>Fin de categoría</button>
                 </>
               )}

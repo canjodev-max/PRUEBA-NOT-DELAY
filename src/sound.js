@@ -17,15 +17,20 @@ export function enableSound() {
   } catch { /* El reloj también funciona sin sonido. */ }
 }
 
-export function beep() {
+export function beep(frequency = 750, delay = 0) {
   if (audio?.state !== "running") return;
   const tone = audio.createOscillator(), gain = audio.createGain();
   tone.connect(gain).connect(audio.destination);
-  tone.frequency.value = 750;
-  gain.gain.value = 0.12;
-  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.24);
-  tone.start();
-  tone.stop(audio.currentTime + 0.25);
+  const start = audio.currentTime + delay;
+  tone.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.12, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+  tone.start(start);
+  tone.stop(start + 0.25);
+}
+
+export function finishChime() {
+  [523, 659, 784, 1047].forEach((hz, i) => beep(hz, i * 0.13));
 }
 
 export function playClip(music) {

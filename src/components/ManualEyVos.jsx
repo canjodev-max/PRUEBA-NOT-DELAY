@@ -141,7 +141,7 @@ export default function ManualEyVos() {
         <section className="bg-white shadow-[0_18px_45px_-30px_rgba(0,0,0,0.45)] rounded-3xl p-5 sm:p-8 border border-t-4 border-violeta/30">
           <h2 className="font-outfit text-2xl sm:text-3xl md:text-4xl font-black mb-6 text-center text-[#0038FF]">5️⃣ CUANDO ALGUIEN FALLA…</h2>
           <div className="bg-black/[0.035] rounded-xl p-4 sm:p-6 border border-rojo/40">
-            <p className="text-lg mb-3">Si se agota el tiempo de un jugador, la banda roja muestra quién perdió y <strong>termina la ronda</strong>. En el relámpago, en cambio, el turno pasa sin penalización. Al completar la vuelta se vuelve a tirar el dado y la última persona que jugó retoma la partida.</p>
+            <p className="text-lg mb-3">Si se agota el tiempo de un jugador, la banda roja muestra quién perdió y <strong>termina la ronda</strong>. En el relámpago, en cambio, el turno pasa sin penalización. El relámpago aparece al azar cada 10 a 20 pases normales. Los pases se acumulan entre rondas. Al completar la vuelta aparece Fin de ronda. La siguiente empieza a la derecha de quien jugó por último.</p>
             <p className="text-lg mb-3">Si alguien pierde antes de que termine su tiempo, tocá <strong>Fin de ronda</strong>.</p>
             <p className="text-lg">Revisen las medallas y toquen <strong>Siguiente ronda</strong> para tirar el dado. Empieza quien sigue en el orden de juego.</p>
           </div>
