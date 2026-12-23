@@ -382,11 +382,6 @@ main[data-flash] .stage h2 {
 @media (min-aspect-ratio: 4/5) {
   .holiday { height:19dvh }
 }
-.publisher {
-  background:#e60012;
-  border-radius:16%;
-  padding:1%;
-}
 button.notdy {
   position:fixed; top:50%;right:max(4px,env(safe-area-inset-right));
   transform:translateY(-50%); z-index:40; padding:0; border:none;

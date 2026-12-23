@@ -26,12 +26,12 @@ export function Holiday() {
 
 export function Notdy() {
   return <svg aria-hidden="true" viewBox="0 0 64 64">
-    <circle cx="32" cy="32" r="30" fill="#e60012" stroke="#fff" strokeWidth="3"/>
+    <circle cx="32" cy="32" r="30" fill="#172e6b" stroke="#fff" strokeWidth="3"/>
     <path d="M32 22V12" stroke="#fff" strokeWidth="3"/>
-    <circle cx="32" cy="12" r="4" fill="#fff"/>
+    <circle cx="32" cy="12" r="4" fill="#ffcb28"/>
     <path d="M23 20H41Q53 20 53 32V36Q53 47 41 47H31L20 54V46Q11 45 11 34Q11 20 23 20" fill="#fff"/>
-    <rect x="16" y="25" width="32" height="17" rx="8" fill="#e60012"/>
-    <g fill="#fff"><rect x="23" y="29" width="4" height="9" rx="2"/><rect x="37" y="29" width="4" height="9" rx="2"/></g>
-    <path d="M51 6L53 13 60 15 53 17 51 24 49 17 42 15 49 13Z" fill="#fff"/>
+    <rect x="16" y="25" width="32" height="17" rx="8" fill="#173575"/>
+    <g fill="#65efc0"><rect x="23" y="29" width="4" height="9" rx="2"/><rect x="37" y="29" width="4" height="9" rx="2"/></g>
+    <path d="M51 6L53 13 60 15 53 17 51 24 49 17 42 15 49 13Z" fill="#ffca1a"/>
   </svg>;
 }
