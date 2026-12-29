@@ -142,6 +142,7 @@ main:not([data-view="home"]) .packaging {
 }
 main[data-view="manual"] .packaging,
 main[data-view="setup"] .packaging,
+main[data-view="lightningScore"] .packaging,
 main[data-view="end"] .packaging {
   --end: min(6vh, 35px);
   --side: clamp(14px, calc(38vw - 280px), 18vw);
