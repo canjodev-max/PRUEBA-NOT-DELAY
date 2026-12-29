@@ -176,12 +176,12 @@ export default function App() {
     });
     void enableSound();
   }
-  function roll(start, onSwap) {
+  function roll(start, onSwap, { lightning = false } = {}) {
     go("roll", () => {
       onSwap?.();
-      setFlash(0);
+      if (!lightning) setFlash(0);
       turn(start);
-      show(randomFace());
+      show(randomFace(lightning ? face : null));
       setTotal(duration * 1000);
       setLeft(5000);
     });
@@ -204,7 +204,6 @@ export default function App() {
       setPassesLeft(lightningInterval());
       setFlash(count);
       announce("lightning");
-      setLeft(fastSeconds * 1000);
       beep();
     } else {
       setPassesLeft(passesLeft - 1);
@@ -231,7 +230,7 @@ export default function App() {
   useEffect(() => {
     if (phase || notice) return;
     if (page === "ready" && !left) {
-      go("play", () => setLeft(seconds * 1000), beep);
+      go("play", () => setLeft((flash ? fastSeconds : seconds) * 1000), beep);
     }
     if (page === "play") {
       if (!left) {
@@ -260,6 +259,7 @@ export default function App() {
     const handle = setTimeout(() => {
       announce(null);
       if (notice === "lost") endRound();
+      if (notice === "lightning") roll(index, null, { lightning: true });
       if (notice === "lightningEnd") go("lightningScore", () => setFlash(0));
     }, 2100);
     return () => clearTimeout(handle);
@@ -316,8 +316,7 @@ export default function App() {
           <h1>Manual</h1>
           <p>
             En modo normal tenés 15 segundos por turno y 2 minutos por
-            categoría. La ronda relámpago aparece al azar entre {minPasses} y {maxPasses} pases normales. Los pases se acumulan al cambiar de categoría. El reloj de categoría se pausa
-            durante una vuelta. Tocá el reloj para pasar el turno. Si se agota tu tiempo en modo normal, perdés y termina la ronda.
+            categoría. La ronda relámpago aparece al azar entre {minPasses} y {maxPasses} pases normales. Los pases se acumulan al cambiar de categoría. Tras el anuncio, el dado elige una categoría distinta. Después de la cuenta regresiva, cada jugador tiene 15 segundos. El reloj de categoría se pausa durante esa vuelta. Tocá el reloj para pasar el turno. Si se agota tu tiempo en modo normal, perdés y termina la ronda.
             La siguiente empieza a tu derecha. En el relámpago, el tiempo agotado pasa el turno sin castigo.
             Al completar la vuelta se abre el marcador. Anotá las medallas si corresponde y tocá Siguiente categoría para tirar el dado. La partida continúa con el
             jugador en pantalla. Tocá dos veces seguidas el nombre de un jugador
