@@ -22,7 +22,7 @@ export default function ManualEyVos({ minPasses, maxPasses }) {
           <div className="aspect-video w-full overflow-hidden rounded-2xl border border-black/10 bg-black shadow-inner">
             <iframe
               className="w-full h-full"
-              src="https://www.youtube.com/embed/fr6WgNT8yWo?autoplay=1&mute=1&rel=0&playsinline=1"
+              src="https://www.youtube.com/embed/0FftmwuF4kU?autoplay=1&mute=1&rel=0&playsinline=1"
               title="Tutorial Ey Vos"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               referrerPolicy="strict-origin-when-cross-origin"
