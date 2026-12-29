@@ -14,6 +14,7 @@ with sync_playwright() as w:
     p.clock.run_for(3700)
     p.get_by_text('Jugar').tap()
     ready('setup')
+    p.get_by_text('Difícil').tap()
     p.evaluate('Math.random=()=>0.01')
     p.get_by_text('Empezar').tap()
     ready('roll')
@@ -23,10 +24,27 @@ with sync_playwright() as w:
     ready('play')
 
     def passes(n):
+        previous = p.locator('.status span').text_content()
         for i in range(n):
             assert not p.locator('main[data-flash]').count()
             p.locator('.timer').tap()
+        assert p.locator('main[data-notice="lightning"]').count()
+        starter = p.locator('h1').inner_text()
+        p.clock.run_for(2300)
+        ready('roll')
+        assert not p.locator('.timer').count()
+        p.clock.run_for(2300)
+        ready('ready')
+        category = p.locator('.stage h2').first.text_content()
+        assert category != previous
+        assert p.locator('.stage strong').inner_text() == '5'
+        p.clock.run_for(5100)
+        ready('play')
         assert p.locator('main[data-flash]').count()
+        assert p.locator('h1').inner_text() == starter
+        assert p.locator('.status span').text_content() == category
+        assert p.locator('.timer').inner_text() == '15'
+
     p.evaluate('Math.random=()=>0.99')
     passes(5)
     p.clock.run_for(2300)

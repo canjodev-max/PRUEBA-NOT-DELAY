@@ -5,15 +5,20 @@ const TAU = 2 * Math.PI;
 const dots = ["", "4", "08", "048", "0268", "02468", "023568"];
 // Local axes of each face. Opposite faces always add up to seven.
 const orientations = [null, [0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [0, 2]];
-export function randomFace() {
-  if (!globalThis.crypto?.getRandomValues)
-    return 1 + Math.floor(Math.random() * 6);
-  const sample = new Uint8Array(1);
-  // Each face gets exactly 42 possible byte values.
-  do {
-    crypto.getRandomValues(sample);
-  } while (sample[0] >= 252);
-  return 1 + (sample[0] % 6);
+export function randomFace(exclude = null) {
+  const sides = exclude === null ? 6 : 5;
+  let value;
+  if (globalThis.crypto?.getRandomValues) {
+    const sample = new Uint8Array(1);
+    const limit = 256 - (256 % sides);
+    do {
+      crypto.getRandomValues(sample);
+    } while (sample[0] >= limit);
+    value = 1 + (sample[0] % sides);
+  } else {
+    value = 1 + Math.floor(Math.random() * sides);
+  }
+  return exclude !== null && value >= exclude ? value + 1 : value;
 }
 function rotate([x, y, z], ax, ay, az = 0) {
   const c = Math.cos,
