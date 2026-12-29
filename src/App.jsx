@@ -22,7 +22,9 @@ const levels = [
 ];
 const CHATLING_ID = "6463239591";
 const random = (n) => Math.floor(Math.random() * n);
-const lightningInterval = () => 10 + random(11);
+const minPasses = 5;
+const maxPasses = 12;
+const lightningInterval = () => minPasses + random(maxPasses - minPasses + 1);
 const clock = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 function openChatling() {
   window.chtlConfig = { chatbotId: CHATLING_ID, chatIconVisible: false };
@@ -258,7 +260,7 @@ export default function App() {
     const handle = setTimeout(() => {
       announce(null);
       if (notice === "lost") endRound();
-      if (notice === "lightningEnd") endCategory();
+      if (notice === "lightningEnd") go("lightningScore", () => setFlash(0));
     }, 2100);
     return () => clearTimeout(handle);
   }, [notice, page, phase]);
@@ -314,16 +316,16 @@ export default function App() {
           <h1>Manual</h1>
           <p>
             En modo normal tenés 15 segundos por turno y 2 minutos por
-            categoría. La ronda relámpago aparece al azar cada 10 a 20 pases normales. El reloj de categoría se pausa
+            categoría. La ronda relámpago aparece al azar entre {minPasses} y {maxPasses} pases normales. Los pases se acumulan al cambiar de categoría. El reloj de categoría se pausa
             durante una vuelta. Tocá el reloj para pasar el turno. Si se agota tu tiempo en modo normal, perdés y termina la ronda.
             La siguiente empieza a tu derecha. En el relámpago, el tiempo agotado pasa el turno sin castigo.
-            Al completar la vuelta termina la categoría, se tira el dado y sigue la misma ronda con el jugador que estaba en pantalla. Fin de categoría vuelve a tirar el dado y mantiene al
+            Al completar la vuelta se abre el marcador. Anotá las medallas si corresponde y tocá Siguiente categoría para tirar el dado. La partida continúa con el
             jugador en pantalla. Tocá dos veces seguidas el nombre de un jugador
             para sumarle una medalla o tres veces para quitarle una. Cada
             jugador puede acumular hasta tres medallas por partida. También
             podés ajustar el marcador en Fin de ronda.
           </p>
-          <Manual />
+          <Manual minPasses={minPasses} maxPasses={maxPasses} />
         </article>
       ) : page === "setup" ? (
         <section className="setup" aria-label="Nueva partida">
@@ -422,9 +424,9 @@ export default function App() {
             </>
           )}
         </section>
-      ) : page === "end" ? (
+      ) : page === "end" || page === "lightningScore" ? (
         <section className="panel">
-          <h1>Fin de ronda {round}</h1>
+          <h1>{page === "lightningScore" ? "Fin del relámpago" : `Fin de ronda ${round}`}</h1>
           <p>Dos toques suman una medalla. Tres quitan una.</p>
           {players.map((name, i) => (
             <PlayerScore
@@ -438,13 +440,13 @@ export default function App() {
           ))}
           <button
             className="primary"
-            onClick={() => {
-              roll(next, () => {
-                setRound(round + 1);
-              });
-            }}
+            onClick={
+              page === "lightningScore"
+                ? endCategory
+                : () => roll(next, () => setRound(round + 1))
+            }
           >
-            Siguiente ronda
+            {page === "lightningScore" ? "Siguiente categoría" : "Siguiente ronda"}
           </button>
           {back}
         </section>

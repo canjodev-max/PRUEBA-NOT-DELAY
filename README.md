@@ -9,8 +9,8 @@ PWA para jugar **¡Ey, vos!** con dado de categorías, cronómetro de turno y de
   - Fácil: 20 s por turno · 2 min por categoría
   - Normal: 15 s por turno · 2 min por categoría
   - Difícil: 10 s por turno · 1:30 por categoría
-- Ronda relámpago (cada 10 a 20 pases normales al azar, acumulados entre rondas): **15 segundos por turno** para todos los jugadores, independientemente de la dificultad, con el tiempo de categoría en pausa durante esa vuelta.
-- Tocá el reloj para pasar el turno. Si se acaba el tiempo, perdés y termina la ronda en modo normal. En el relámpago se pasa sin penalización y al completar la vuelta cambia la categoría. Se tira el dado y sigue la misma ronda con el jugador que estaba en pantalla.
+- Ronda relámpago (cada 5 a 12 pases normales al azar, acumulados entre rondas): **15 segundos por turno** para todos los jugadores, independientemente de la dificultad, con el tiempo de categoría en pausa durante esa vuelta.
+- Tocá el reloj para pasar el turno. Si se acaba el tiempo, perdés y termina la ronda en modo normal. En el relámpago se pasa sin penalización y al completar la vuelta se pausa en el marcador. Podés anotar medallas o dejarlo igual. Al tocar **Siguiente categoría** se tira el dado y sigue la misma ronda con el jugador que estaba en pantalla.
 - Medallas: dos toques seguidos sobre un jugador suman una medalla, tres la quitan (máximo 3 por partida). También se puede ajustar el marcador en Fin de ronda.
 - Manual integrado con las reglas.
 - Asistente IA flotante en la pantalla del cronómetro (Chatling).
